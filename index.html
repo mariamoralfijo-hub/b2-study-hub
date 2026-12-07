@@ -38,10 +38,28 @@
     <button class="nav-btn" data-tab="writing">✍️ Writing</button>
     <button class="nav-btn" data-tab="listening">🎧 Listening</button>
     <button class="nav-btn" data-tab="speaking">🗣️ Speaking</button>
+    <button class="nav-btn" data-tab="irregular">⚡ Irregular Verbs</button>
   </nav>
 
   <!-- Contenedor dinámico donde se cargará cada sección -->
-  <main id="app-content" class="container"></main>
+  <main id="app-content" class="container">
+    <!-- Sección dedicada a Irregular Verbs -->
+    <section id="irregular" class="section hidden">
+      <div class="section-header">
+        <h2>Irregular Verbs Trainer</h2>
+        <p>Di en voz alta: <strong>Infinitive → Past Simple → Past Participle → Significado</strong> y comprueba.</p>
+      </div>
+
+      <div class="iv-controls" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+        <button id="iv-mode-all" class="btn-filter active">Todos (124)</button>
+        <button id="iv-mode-review" class="btn-filter">Para repasar (<span id="iv-review-count">0</span>)</button>
+        <button id="iv-mode-mastered" class="btn-filter">Dominados (<span id="iv-mastered-count">0</span>)</button>
+        <button id="iv-reset-btn" class="btn-secondary" style="margin-left:auto;">Reiniciar progreso</button>
+      </div>
+
+      <div id="iv-card-container" class="flashcard-area"></div>
+    </section>
+  </main>
 
   <!-- Modal inicial para configurar clave de sincronización entre dispositivos -->
   <div id="pin-modal" class="modal hidden">
