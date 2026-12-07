@@ -45,5 +45,27 @@ export const writingTemplates = [
       "Incluye lenguaje informal y phrasal verbs vistos en clase (ej. fall out with, take after, get on well, look after).",
       "Ojo con 'because' vs. 'because of': después de 'because' va sujeto + verbo; después de 'because of' va un sustantivo o pronombre (ej. 'because of the weather')."
     ]
+  },
+  {
+    id: "review",
+    title: "A Review (Part 2 — Libro, película, juego o local)",
+    unit: "Unit 5",
+    wordCount: "140–190 palabras",
+    structure: [
+      "1. Título (opcional) e Introducción: Presenta el juego, película, libro o lugar y di de qué trata o cuál es su premisa principal.",
+      "2. Puntos positivos: Explica qué es lo que más destaca o funciona bien (jugabilidad, gráficos, historia, ambiente).",
+      "3. Puntos negativos: Señala los defectos o aspectos mejorables de forma equilibrada.",
+      "4. Conclusión y recomendación: Resume tu valoración global y di claramente si lo recomiendas y a quién."
+    ],
+    usefulPhrases: [
+      "Presentar: ... is the latest release from... / ... is a game/film set in...",
+      "Destacar puntos fuertes: What I really liked was... / The graphics are superb... / It's packed with...",
+      "Señalar fallos: The biggest drawback is... / One minor criticism is... / Some parts felt a bit...",
+      "Recomendar: Overall, I'd definitely recommend it to... / I wouldn't recommend it if..."
+    ],
+    tips: [
+      "Cuida el registro y la variedad léxica: combina adjetivos enfáticos (superb, dreadful, ridiculous, fascinating) con explicaciones claras.",
+      "Responde a todas las indicaciones del enunciado (qué ocurre/de qué trata, qué te gusta/no te gusta y a quién se lo recomendarías)."
+    ]
   }
 ];
