@@ -180,5 +180,44 @@ export const grammarTopics = [
       suffix: "that I couldn't finish it.",
       answer: "such a boring book"
     }
+  },
+  // ================= UNIT 5: RELATIVE CLAUSES =================
+  {
+    id: "gram-u5-1",
+    unit: "Unit 5",
+    title: "Relative Clauses (Defining, Non-Defining & Which / Whom)",
+    notes: [
+      {
+        heading: "1. Defining Relative Clauses (sin comas)",
+        rule: "Aportan información esencial para identificar a la persona, lugar o cosa de la que hablamos (sin ella no queda claro a quién/qué nos referimos). Usamos who / that para personas, which / that para cosas, whose para posesión, where para lugares y when para tiempo. Se puede omitir el pronombre relativo si NO hace de sujeto de la oración de relativo.",
+        examples: [
+          "The game (that my brother plays) is really exciting. (se puede omitir 'that' porque el sujeto es 'my brother')",
+          "The woman who runs the café is very friendly. ('who' es sujeto → NO se puede omitir)",
+          "My uncle, whose company designs games, lives nearby. ('whose' = posesión + sustantivo)"
+        ]
+      },
+      {
+        heading: "2. Non-Defining Relative Clauses (CON comas)",
+        rule: "Añaden información extra o secundaria sobre algo ya identificado. SIEMPRE van entre comas (o precedidas de coma al final de frase), NO se puede usar 'that' y NO se omite el pronombre relativo.",
+        examples: [
+          "Pong, which was first sold in 1972, was my uncle's favourite game.",
+          "I played for five hours yesterday, which is much too long."
+        ]
+      },
+      {
+        heading: "3. Which / Whom y posición de la preposición",
+        rule: "En inglés cotidiano/neutro la preposición suele ir al final de la cláusula relativa. En registro formal (como un Essay), la preposición puede colocarse delante de 'whom' (para personas) o 'which' (para cosas).",
+        examples: [
+          "Neutro/habitual: That's the woman who/that I told you about.",
+          "Formal (ej. Essay): That's the woman about whom I told you. / ...about which I spoke."
+        ]
+      }
+    ],
+    challenge: {
+      prompt: "Pong was my uncle's favourite game. It was first sold in 1972. (WHICH)",
+      prefix: "Pong,",
+      suffix: "was my uncle's favourite game.",
+      answer: "which was first sold in 1972,"
+    }
   }
 ];
