@@ -1,6 +1,8 @@
 import { examData } from "../../data/exam-format.js";
 import { writingTemplates } from "../../data/writing-templates.js";
 import { userState, saveStateToCloud, isReadOnlyMode } from "../store.js";
+import { irregularVerbs } from "../../data/irregular-verbs.js";
+import { vocabularyList } from "../../data/vocabulary.js";
 
 function getShortWritingName(tpl) {
   if (typeof tpl?.name === "string" && tpl.name.trim()) {
@@ -150,4 +152,74 @@ function renderWritingSection(container) {
       }
     });
   });
+  export function renderProfessorSummary(container) {
+  const vocabProgress = userState.vocabProgress || {};
+  const masteredVocab = Object.values(vocabProgress).filter(p => p.box >= 3).length;
+
+  const irrProgress = userState.irregularProgress || {};
+  const masteredVerbs = irregularVerbs.filter(v => irrProgress[v.id]?.status === "mastered");
+  const reviewVerbs = irregularVerbs.filter(v => irrProgress[v.id]?.status === "review");
+
+  const counts = userState.writingsCount || { essay: 0, review: 0, report: 0, email: 0, article: 0 };
+  const totalWritings = Object.values(counts).reduce((a, b) => a + (Number(b) || 0), 0);
+  const errors = Array.isArray(userState.errorLog) ? userState.errorLog : [];
+
+  container.innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <h3>👩‍🏫 Resumen de Seguimiento — B2 First</h3>
+        <span class="pill">Solo lectura</span>
+      </div>
+      <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:14px;">
+        Vista resumida del avance de la alumna en tiempo real. No se permite modificar ni borrar datos.
+      </p>
+
+      <div class="grid-2" style="gap:10px;">
+        <div class="counter-box">
+          <span><strong>Vocabulario dominado</strong></span>
+          <strong>${masteredVocab} / ${vocabularyList.length}</strong>
+        </div>
+        <div class="counter-box">
+          <span><strong>Writings realizados</strong></span>
+          <strong>${totalWritings}</strong>
+        </div>
+        <div class="counter-box">
+          <span><strong>Irregular verbs dominados</strong></span>
+          <strong>${masteredVerbs.length} / ${irregularVerbs.length}</strong>
+        </div>
+        <div class="counter-box">
+          <span><strong>Irregular verbs a repasar</strong></span>
+          <strong>${reviewVerbs.length}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h4>✍️ Desglose de Writings</h4>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+        ${writingTemplates.map(tpl => `
+          <span class="pill">${getShortWritingName(tpl)}: ${counts[tpl.id] || 0}</span>
+        `).join("")}
+      </div>
+    </div>
+
+    <div class="card">
+      <h4>⚠️ Verbos Irregulares Marcados para Repasar (${reviewVerbs.length})</h4>
+      ${reviewVerbs.length === 0
+        ? `<p style="font-size:0.9rem; color:var(--text-muted); margin-top:8px;">Sin verbos pendientes de repaso ahora mismo.</p>`
+        : `<p style="font-size:0.9rem; margin-top:8px;">${reviewVerbs.map(v => `<strong>${v.infinitive}</strong> (${v.pastSimple} / ${v.pastParticiple})`).join(" · ")}</p>`
+      }
+    </div>
+
+    <div class="card">
+      <h4>🚨 Muro de Errores (${errors.length})</h4>
+      ${errors.length === 0
+        ? `<p style="font-size:0.9rem; color:var(--text-muted); margin-top:8px;">No hay errores registrados todavía.</p>`
+        : `<ul style="padding-left:1.2rem; margin-top:8px; font-size:0.9rem;">
+            ${errors.map(err => `<li style="margin-bottom:6px;">${err}</li>`).join("")}
+           </ul>`
+      }
+    </div>
+  `;
+}
 }
