@@ -22,6 +22,11 @@ function updateGlobalStats() {
 }
 
 function renderCurrentView() {
+  if (isReadOnlyMode()) {
+    renderProfessorSummary(contentEl);
+    return;
+  }
+  
   updateGlobalStats();
 
   if (activeTab === "cuaderno") {
