@@ -1,25 +1,40 @@
 import { grammarTopics } from "../../data/grammar.js";
-import { userState, saveStateToCloud } from "../store.js";
+import { userState, saveStateToCloud, isReadOnlyMode } from "../store.js";
 
 let selectedGrammarUnit = "ALL";
 
 export function renderGrammarSection(container) {
   const units = ["ALL", ...new Set(grammarTopics.map(g => g.unit).filter(Boolean))];
   const filteredTopics = grammarTopics.filter(g => selectedGrammarUnit === "ALL" || g.unit === selectedGrammarUnit);
+  const readOnly = isReadOnlyMode();
 
   let html = `
     <div class="card">
       <h3>🚨 Tu Muro de Errores (Feedback de Academia)</h3>
-      <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:10px;">Apunta aquí los fallos que te corrija tu profe para no repetirlos en el examen.</p>
+      <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:10px;">
+        ${readOnly
+          ? "🔒 Modo solo lectura: estás consultando el muro de errores del alumno."
+          : "Apunta aquí los fallos que te corrija tu profe para no repetirlos en el examen."}
+      </p>
       <div style="display:flex; gap:8px; margin-bottom:12px;">
-        <input type="text" id="new-error-input" placeholder="Ej: En non-defining relative clauses no se usa 'that'..." style="flex:1; padding:8px; border:1px solid var(--border-color); border-radius:8px;">
-        <button id="add-error-btn" class="btn-primary">Añadir</button>
+        <input
+          type="text"
+          id="new-error-input"
+          placeholder="Ej: En non-defining relative clauses no se usa 'that'..."
+          ${readOnly ? "disabled" : ""}
+          style="flex:1; padding:8px; border:1px solid var(--border-color); border-radius:8px; ${readOnly ? "opacity:0.6;cursor:not-allowed;" : ""}"
+        >
+        <button
+          id="add-error-btn"
+          class="btn-primary"
+          ${readOnly ? "disabled style='opacity:0.4;cursor:not-allowed;'" : ""}
+        >Añadir</button>
       </div>
       <ul style="list-style:none;">
         ${(userState.errorLog || []).map((err, index) => `
           <li style="background: #fef2f2; border-left: 3px solid var(--danger); padding: 8px 12px; margin-bottom: 6px; border-radius: 4px; display:flex; justify-content:space-between; gap:8px;">
             <span>${err}</span>
-            <button data-del-error="${index}" style="border:none; background:none; color:var(--danger); cursor:pointer; font-weight:bold;">✕</button>
+            ${readOnly ? "" : `<button data-del-error="${index}" style="border:none; background:none; color:var(--danger); cursor:pointer; font-weight:bold;">✕</button>`}
           </li>
         `).join("")}
       </ul>
@@ -86,9 +101,10 @@ export function renderGrammarSection(container) {
     });
   }
 
-  document.getElementById("add-error-btn").addEventListener("click", async () => {
+  document.getElementById("add-error-btn")?.addEventListener("click", async () => {
+    if (readOnly) return;
     const input = document.getElementById("new-error-input");
-    if (!input.value.trim()) return;
+    if (!input || !input.value.trim()) return;
     if (!userState.errorLog) userState.errorLog = [];
     userState.errorLog.unshift(input.value.trim());
     input.value = "";
@@ -98,7 +114,8 @@ export function renderGrammarSection(container) {
 
   document.querySelectorAll("[data-del-error]").forEach(btn => {
     btn.addEventListener("click", async (e) => {
-      const idx = Number(e.target.dataset.delError);
+      if (readOnly) return;
+      const idx = Number(e.currentTarget.dataset.delError);
       userState.errorLog.splice(idx, 1);
       await saveStateToCloud();
       renderGrammarSection(container);
@@ -107,7 +124,7 @@ export function renderGrammarSection(container) {
 
   document.querySelectorAll("[data-check]").forEach(btn => {
     btn.addEventListener("click", (e) => {
-      const id = e.target.dataset.check;
+      const id = e.currentTarget.dataset.check;
       const topic = grammarTopics.find(t => t.id === id);
       const userAns = document.getElementById(`input-${id}`).value.trim().toLowerCase();
       const feedback = document.getElementById(`feedback-${id}`);
