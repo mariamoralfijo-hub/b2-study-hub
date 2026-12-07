@@ -2,6 +2,17 @@ import { examData } from "../../data/exam-format.js";
 import { writingTemplates } from "../../data/writing-templates.js";
 import { userState, saveStateToCloud, isReadOnlyMode } from "../store.js";
 
+function getShortWritingName(tpl) {
+  if (typeof tpl?.name === "string" && tpl.name.trim()) {
+    if (tpl.name.includes(":")) {
+      const afterColon = tpl.name.split(":")[1].trim();
+      if (afterColon) return afterColon;
+    }
+    return tpl.name.trim();
+  }
+  return tpl?.id || "Writing";
+}
+
 export function renderExamTab(tabName, container) {
   if (tabName === "writing") {
     renderWritingSection(container);
@@ -9,6 +20,11 @@ export function renderExamTab(tabName, container) {
   }
 
   const info = examData[tabName];
+  if (!info) {
+    container.innerHTML = `<div class="card"><p>No hay datos disponibles para esta sección.</p></div>`;
+    return;
+  }
+
   let extraTool = "";
 
   if (tabName === "speaking") {
@@ -29,20 +45,20 @@ export function renderExamTab(tabName, container) {
   container.innerHTML = `
     <div class="card">
       <div class="card-header">
-        <h3>${info.title}</h3>
-        <span class="pill">${info.weight}</span>
+        <h3>${info.title || ""}</h3>
+        <span class="pill">${info.weight || ""}</span>
       </div>
-      <p><strong>⏱️ Duración:</strong> ${info.time} · <strong>📋 Formato:</strong> ${info.summary}</p>
+      <p><strong>⏱️ Duración:</strong> ${info.time || ""} · <strong>📋 Formato:</strong> ${info.summary || ""}</p>
     </div>
     ${extraTool}
-    ${info.parts.map(p => `
+    ${(info.parts || []).map(p => `
       <div class="card">
         <div class="card-header">
-          <h4>${p.name}</h4>
-          <span class="pill">${p.questions}</span>
+          <h4>${p.name || ""}</h4>
+          <span class="pill">${p.questions || ""}</span>
         </div>
-        <p style="font-size:0.9rem; margin-bottom:6px;"><strong>Qué evalúan:</strong> ${p.focus}</p>
-        <p style="font-size:0.9rem; color:var(--cambridge-teal);"><strong>💡 Consejo de examinador:</strong> ${p.tip}</p>
+        <p style="font-size:0.9rem; margin-bottom:6px;"><strong>Qué evalúan:</strong> ${p.focus || ""}</p>
+        <p style="font-size:0.9rem; color:var(--cambridge-teal);"><strong>💡 Consejo de examinador:</strong> ${p.tip || ""}</p>
       </div>
     `).join("")}
   `;
@@ -58,10 +74,10 @@ export function renderExamTab(tabName, container) {
           seconds--;
           const m = String(Math.floor(seconds / 60)).padStart(2, "0");
           const s = String(seconds % 60).padStart(2, "0");
-          display.textContent = `${m}:${s}`;
+          if (display) display.textContent = `${m}:${s}`;
           if (seconds <= 0) {
             clearInterval(interval);
-            display.textContent = "⏰ ¡TIEMPO!";
+            if (display) display.textContent = "⏰ ¡TIEMPO!";
           }
         }, 1000);
       });
@@ -72,6 +88,7 @@ export function renderExamTab(tabName, container) {
 function renderWritingSection(container) {
   const counts = userState.writingsCount || { essay: 0, review: 0, report: 0, email: 0, article: 0 };
   const readOnly = isReadOnlyMode();
+  const templates = Array.isArray(writingTemplates) ? writingTemplates : [];
 
   container.innerHTML = `
     <div class="card">
@@ -81,9 +98,9 @@ function renderWritingSection(container) {
       </div>
       ${readOnly ? `<p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:10px;">🔒 Modo solo lectura: puedes consultar los contadores y plantillas sin modificar el progreso.</p>` : ""}
       <div class="grid-2">
-        ${writingTemplates.map(tpl => `
+        ${templates.map(tpl => `
           <div class="counter-box">
-            <span><strong>${tpl.name.split(":")[1] || tpl.name}</strong></span>
+            <span><strong>${getShortWritingName(tpl)}</strong></span>
             <div class="counter-controls">
               <button data-w-dec="${tpl.id}" ${readOnly ? "disabled style='opacity:0.4;cursor:not-allowed;'" : ""}>-</button>
               <strong>${counts[tpl.id] || 0}</strong>
@@ -94,17 +111,17 @@ function renderWritingSection(container) {
       </div>
     </div>
 
-    ${writingTemplates.map(tpl => `
+    ${templates.map(tpl => `
       <div class="card">
         <div class="card-header">
-          <h4>${tpl.name}</h4>
-          <span class="pill">${tpl.meta}</span>
+          <h4>${tpl.name || getShortWritingName(tpl)}</h4>
+          <span class="pill">${tpl.meta || ""}</span>
         </div>
         <ol style="padding-left: 1.2rem; margin: 10px 0; font-size:0.92rem;">
-          ${tpl.structure.map(step => `<li style="margin-bottom:4px;">${step}</li>`).join("")}
+          ${(tpl.structure || []).map(step => `<li style="margin-bottom:4px;">${step}</li>`).join("")}
         </ol>
         <div style="background:var(--cambridge-light); padding:8px 12px; border-radius:8px; font-size:0.85rem;">
-          <strong>Conectores B2 recomendados:</strong> ${tpl.connectors.join(" · ")}
+          <strong>Conectores B2 recomendados:</strong> ${(tpl.connectors || []).join(" · ")}
         </div>
       </div>
     `).join("")}
@@ -114,6 +131,7 @@ function renderWritingSection(container) {
     btn.addEventListener("click", async (e) => {
       if (readOnly) return;
       const id = e.currentTarget.dataset.wInc;
+      if (!userState.writingsCount) userState.writingsCount = {};
       userState.writingsCount[id] = (userState.writingsCount[id] || 0) + 1;
       await saveStateToCloud();
       renderWritingSection(container);
@@ -124,6 +142,7 @@ function renderWritingSection(container) {
     btn.addEventListener("click", async (e) => {
       if (readOnly) return;
       const id = e.currentTarget.dataset.wDec;
+      if (!userState.writingsCount) userState.writingsCount = {};
       if ((userState.writingsCount[id] || 0) > 0) {
         userState.writingsCount[id]--;
         await saveStateToCloud();
