@@ -1,7 +1,7 @@
-import { initCloudSync, setSyncKey, userState } from "./store.js";
+import { initCloudSync, setSyncKey, userState, isReadOnlyMode } from "./store.js";
 import { renderVocabSection } from "./modules/vocab-trainer.js";
 import { renderGrammarSection } from "./modules/grammar-view.js";
-import { renderExamTab } from "./modules/exam-tracker.js";
+import { renderExamTab, renderProfessorSummary } from "./modules/exam-tracker.js";
 import { renderIrregularSection } from "./modules/irregular-trainer.js";
 import { vocabularyList } from "../data/vocabulary.js";
 
@@ -26,7 +26,7 @@ function renderCurrentView() {
     renderProfessorSummary(contentEl);
     return;
   }
-  
+
   updateGlobalStats();
 
   if (activeTab === "cuaderno") {
