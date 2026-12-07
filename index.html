@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>B2 First Study Hub | Cambridge Preparation</title>
+  <link rel="stylesheet" href="assets/css/variables.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <header class="top-bar">
+    <div class="brand">
+      <span class="badge-b2">B2 FIRST</span>
+      <h1>Study Hub</h1>
+    </div>
+    <div class="sync-status" id="sync-indicator" title="Estado de sincronización en la nube">
+      <span class="dot syncing"></span> <span id="sync-text">Conectando...</span>
+    </div>
+  </header>
+
+  <!-- Barra de progreso de los 6 meses -->
+  <section class="roadmap-bar">
+    <div class="roadmap-info">
+      <span>Objetivo 6 Meses (160+ pts)</span>
+      <span id="global-stats">0 palabras dominadas · 0 writings</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="global-progress" style="width: 15%;"></div>
+    </div>
+  </section>
+
+  <!-- Navegación principal (Pestañas) -->
+  <nav class="main-nav" id="main-nav">
+    <button class="nav-btn active" data-tab="cuaderno">📓 Cuaderno</button>
+    <button class="nav-btn" data-tab="reading">📖 Reading & UoE</button>
+    <button class="nav-btn" data-tab="writing">✍️ Writing</button>
+    <button class="nav-btn" data-tab="listening">🎧 Listening</button>
+    <button class="nav-btn" data-tab="speaking">🗣️ Speaking</button>
+  </nav>
+
+  <!-- Contenedor dinámico donde se cargará cada sección -->
+  <main id="app-content" class="container"></main>
+
+  <!-- Modal inicial para configurar clave de sincronización entre dispositivos -->
+  <div id="pin-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>🔐 Sincronización en la Nube</h2>
+      <p>Introduce tu palabra clave personal. Úsala igual en tu móvil y en tu portátil para que tus avances estén conectados en tiempo real.</p>
+      <input type="text" id="sync-key-input" placeholder="Ej: cambridge2026_ana" autocomplete="off">
+      <button id="save-sync-key" class="btn-primary">Conectar dispositivo</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+:root {
+  --cambridge-navy: #003865;
+  --cambridge-teal: #008080;
+  --cambridge-light: #e6f2f5;
+  --bg-body: #f4f7f9;
+  --bg-card: #ffffff;
+  --text-main: #1e293b;
+  --text-muted: #64748b;
+  --border-color: #e2e8f0;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --radius: 12px;
+  --shadow: 0 4px 12px rgba(0, 56, 101, 0.06);
+}
