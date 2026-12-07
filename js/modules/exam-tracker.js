@@ -1,8 +1,8 @@
 import { examData } from "../../data/exam-format.js";
 import { writingTemplates } from "../../data/writing-templates.js";
-import { userState, saveStateToCloud, isReadOnlyMode } from "../store.js";
 import { irregularVerbs } from "../../data/irregular-verbs.js";
 import { vocabularyList } from "../../data/vocabulary.js";
+import { userState, saveStateToCloud, isReadOnlyMode } from "../store.js";
 
 function getShortWritingName(tpl) {
   if (typeof tpl?.name === "string" && tpl.name.trim()) {
@@ -152,7 +152,9 @@ function renderWritingSection(container) {
       }
     });
   });
-  export function renderProfessorSummary(container) {
+}
+
+export function renderProfessorSummary(container) {
   const vocabProgress = userState.vocabProgress || {};
   const masteredVocab = Object.values(vocabProgress).filter(p => p.box >= 3).length;
 
@@ -221,5 +223,4 @@ function renderWritingSection(container) {
       }
     </div>
   `;
-}
 }
