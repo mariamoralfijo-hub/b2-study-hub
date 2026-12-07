@@ -1,20 +1,37 @@
 import { vocabularyList } from "../../data/vocabulary.js";
 import { userState, saveStateToCloud } from "../store.js";
 
-const DAILY_LIMIT = 10; // Palabras diarias a repasar
+const DAILY_LIMIT = 10;
+
+// Estado local de filtros de la vista
+let selectedType = "ALL";
+let selectedUnit = "ALL";
+let selectedTopic = "ALL";
 
 export function renderVocabSection(container) {
   const now = Date.now();
 
-  // Filtrar palabras que toca repasar hoy (nuevas o fecha cumplida)
   const dueWords = vocabularyList.filter(word => {
     const progress = userState.vocabProgress[word.id];
-    if (!progress) return true; // Nunca vista
+    if (!progress) return true;
     return progress.nextReview <= now;
   });
 
   const todayBatch = dueWords.slice(0, DAILY_LIMIT);
   const masteredCount = Object.values(userState.vocabProgress).filter(p => p.box >= 3).length;
+
+  // Extraer opciones únicas dinámicamente de tu vocabulary.js
+  const types = ["ALL", ...new Set(vocabularyList.map(w => w.type).filter(Boolean))];
+  const units = ["ALL", ...new Set(vocabularyList.map(w => w.unit).filter(Boolean))];
+  const topics = ["ALL", ...new Set(vocabularyList.map(w => w.topic).filter(Boolean))];
+
+  // Aplicar filtros seleccionados a "Tu Diccionario B2"
+  const filteredList = vocabularyList.filter(w => {
+    const matchType = selectedType === "ALL" || w.type === selectedType;
+    const matchUnit = selectedUnit === "ALL" || w.unit === selectedUnit;
+    const matchTopic = selectedTopic === "ALL" || w.topic === selectedTopic;
+    return matchType && matchUnit && matchTopic;
+  });
 
   let html = `
     <div class="card">
@@ -37,7 +54,7 @@ export function renderVocabSection(container) {
 
     html += `
       <div class="flashcard">
-        <span class="pill">${current.type} · ${current.topic} (Nivel ${currentBox}/3)</span>
+        <span class="pill">${current.type} · ${current.unit || "General"} · ${current.topic} (Nivel ${currentBox}/3)</span>
         <div class="flashcard-term">${current.term}</div>
         <p class="flashcard-example">"${current.example}"</p>
         
@@ -56,31 +73,109 @@ export function renderVocabSection(container) {
     </div>`;
   }
 
-  // Lista completa con estado actual
+  // Diccionario filtrable por Tipo, Unit y Topic
   html += `
     <div class="card">
-      <h4>📚 Tu Diccionario B2 (${vocabularyList.length} términos)</h4>
+      <div class="card-header">
+        <h4>📚 Tu Diccionario B2 (${filteredList.length} de ${vocabularyList.length})</h4>
+        ${(selectedType !== "ALL" || selectedUnit !== "ALL" || selectedTopic !== "ALL")
+          ? `<button id="reset-vocab-filters" style="border:none; background:var(--bg-body); padding:4px 10px; border-radius:6px; cursor:pointer; font-size:0.8rem; font-weight:600;">Limpiar filtros</button>`
+          : ""}
+      </div>
+
+      <!-- Fila de filtros rápidos por Tipo -->
+      <div style="margin-bottom: 10px;">
+        <small style="color:var(--text-muted); font-weight:700; display:block; margin-bottom:5px;">Filtrar por tipo:</small>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          ${types.map(t => `
+            <button
+              class="filter-chip ${selectedType === t ? "active" : ""}"
+              data-filter-type="${t}"
+              style="padding:5px 10px; border-radius:99px; border:1px solid var(--border-color); cursor:pointer; font-size:0.8rem; font-weight:600; background:${selectedType === t ? "var(--cambridge-navy)" : "white"}; color:${selectedType === t ? "white" : "var(--text-main)"};"
+            >${t === "ALL" ? "Todos" : t}</button>
+          `).join("")}
+        </div>
+      </div>
+
+      <!-- Selectores por Unit y Topic -->
+      <div class="grid-2" style="margin-bottom: 12px; gap: 8px;">
+        <div>
+          <label style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">Tema del libro (Unit):</label>
+          <select id="filter-unit" style="width:100%; padding:6px 8px; border-radius:8px; border:1px solid var(--border-color); background:white; margin-top:3px;">
+            ${units.map(u => `<option value="${u}" ${selectedUnit === u ? "selected" : ""}>${u === "ALL" ? "Todas las Units" : u}</option>`).join("")}
+          </select>
+        </div>
+        <div>
+          <label style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">Área temática (Topic):</label>
+          <select id="filter-topic" style="width:100%; padding:6px 8px; border-radius:8px; border:1px solid var(--border-color); background:white; margin-top:3px;">
+            ${topics.map(tp => `<option value="${tp}" ${selectedTopic === tp ? "selected" : ""}>${tp === "ALL" ? "Todos los Topics" : tp}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+
       <div style="margin-top: 10px;">
-        ${vocabularyList.map(w => {
-          const box = userState.vocabProgress[w.id]?.box || 0;
-          const status = box >= 3 ? "✅ Dominada" : box > 0 ? "🔄 Repasando" : "🆕 Nueva";
-          return `
-            <div style="padding: 8px 0; border-bottom: 1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center;">
-              <div>
-                <strong>${w.term}</strong> <small style="color:var(--text-muted);">(${w.type})</small><br>
-                <small>${w.meaning}</small>
-              </div>
-              <span class="pill">${status}</span>
-            </div>
-          `;
-        }).join("")}
+        ${filteredList.length === 0
+          ? `<p style="color:var(--text-muted); text-align:center; padding:1rem;">No hay palabras con ese filtro todavía.</p>`
+          : filteredList.map(w => {
+              const box = userState.vocabProgress[w.id]?.box || 0;
+              const status = box >= 3 ? "✅ Dominada" : box > 0 ? "🔄 Repasando" : "🆕 Nueva";
+              return `
+                <div style="padding: 10px 0; border-bottom: 1px solid var(--border-color); display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+                  <div>
+                    <strong>${w.term}</strong>
+                    <span class="pill" style="margin-left:6px;">${w.type}</span>
+                    ${w.unit ? `<span class="pill" style="background:var(--bg-body); color:var(--text-muted);">${w.unit}</span>` : ""}
+                    ${w.topic ? `<span class="pill" style="background:var(--bg-body); color:var(--text-muted);">${w.topic}</span>` : ""}
+                    <br>
+                    <small style="display:block; margin-top:4px;">${w.meaning}</small>
+                    ${w.example ? `<small style="color:var(--text-muted); font-style:italic;">"${w.example}"</small>` : ""}
+                  </div>
+                  <span class="pill" style="white-space:nowrap;">${status}</span>
+                </div>
+              `;
+            }).join("")
+        }
       </div>
     </div>
   `;
 
   container.innerHTML = html;
 
-  // Eventos interactivos
+  // Eventos de filtros
+  document.querySelectorAll("[data-filter-type]").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      selectedType = e.target.dataset.filterType;
+      renderVocabSection(container);
+    });
+  });
+
+  const unitSelect = document.getElementById("filter-unit");
+  if (unitSelect) {
+    unitSelect.addEventListener("change", (e) => {
+      selectedUnit = e.target.value;
+      renderVocabSection(container);
+    });
+  }
+
+  const topicSelect = document.getElementById("filter-topic");
+  if (topicSelect) {
+    topicSelect.addEventListener("change", (e) => {
+      selectedTopic = e.target.value;
+      renderVocabSection(container);
+    });
+  }
+
+  const resetBtn = document.getElementById("reset-vocab-filters");
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      selectedType = "ALL";
+      selectedUnit = "ALL";
+      selectedTopic = "ALL";
+      renderVocabSection(container);
+    });
+  }
+
+  // Eventos de flashcard
   const btnReveal = document.getElementById("btn-reveal");
   if (btnReveal) {
     btnReveal.addEventListener("click", () => {
@@ -95,7 +190,7 @@ export function renderVocabSection(container) {
         const dayMs = 24 * 60 * 60 * 1000;
 
         let newBox = 1;
-        let nextTime = now + dayMs; // 1 día
+        let nextTime = now + dayMs;
 
         if (result === "doubt") {
           newBox = 2;
