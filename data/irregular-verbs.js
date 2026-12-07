@@ -124,15 +124,3 @@ export const irregularVerbs = [
   { id: "iv-123", infinitive: "win", pastSimple: "won", pastParticiple: "won", meaning: "ganar", pattern: "i → o", example: "Our school has won the regional debate competition twice." },
   { id: "iv-124", infinitive: "write", pastSimple: "wrote", pastParticiple: "written", meaning: "escribir", pattern: "i - o - i + tten", example: "She has written a fantastic review of the new game." }
 ];
-```[cite: 88, 89]
-
----
-
-### 2. Cómo conectarlo en tu web (`index.html` + `app.js`)
-
-Para que quede limpio, modular y con el mismo estilo de tarjetas que ya tienes:
-
-#### A) En `index.html`
-1. Añade el botón de pestaña en tu barra de navegación (`<nav>`):
-```html
-<button class="nav-btn" data-section="irregular">Irregular Verbs</button>
