@@ -48,24 +48,24 @@ export const writingTemplates = [
   },
   {
     id: "review",
-    title: "A Review (Part 2 — Libro, película, juego o local)",
+    title: "A Review (Part 2 — Libro, película, serie, juego o experiencia)",
     unit: "Unit 5",
     wordCount: "140–190 palabras",
     structure: [
-      "1. Título (opcional) e Introducción: Presenta el juego, película, libro o lugar y di de qué trata o cuál es su premisa principal.",
-      "2. Puntos positivos: Explica qué es lo que más destaca o funciona bien (jugabilidad, gráficos, historia, ambiente).",
-      "3. Puntos negativos: Señala los defectos o aspectos mejorables de forma equilibrada.",
-      "4. Conclusión y recomendación: Resume tu valoración global y di claramente si lo recomiendas y a quién."
+      "1. Title: Nombre de la película, libro, serie, juego o local (ej. 'Dark Souls by Stephen King' o 'Taco Bell in London - a review').",
+      "2. Introduction: Identifica qué reseñas (autores, director, reparto o premisa) y procura captar la atención del lector (por ejemplo, con una pregunta retórica/narrativa).",
+      "3. Body: Describe el libro, película, serie o experiencia y responde a todas las preguntas planteadas en la tarea.",
+      "4. Recommendation: Resume tu valoración y cierra con una recomendación clara."
     ],
     usefulPhrases: [
-      "Presentar: ... is the latest release from... / ... is a game/film set in...",
-      "Destacar puntos fuertes: What I really liked was... / The graphics are superb... / It's packed with...",
-      "Señalar fallos: The biggest drawback is... / One minor criticism is... / Some parts felt a bit...",
-      "Recomendar: Overall, I'd definitely recommend it to... / I wouldn't recommend it if..."
+      "Giving background: This show stars... / The play is directed by... / The film is about... / It's set in... / The story is based on... / There are many memorable characters including... / The main theme of the film is...",
+      "Expressions that introduce a contrast: On the plus side,... / On the down side,... / On the one hand,... / On the other hand,...",
+      "Recommending: Overall, I'd recommend... / All in all, the film was... / I wouldn't hesitate to recommend... / I wouldn't encourage anyone to... / I would recommend this film to anyone. / Although I enjoyed it, I would not recommend it for... / It's one of the best (shows) I've ever seen. / Although I am not normally keen on (musicals), I am glad that I decided to go. / The (film) lifts you out of your everyday life."
     ],
     tips: [
-      "Cuida el registro y la variedad léxica: combina adjetivos enfáticos (superb, dreadful, ridiculous, fascinating) con explicaciones claras.",
-      "Responde a todas las indicaciones del enunciado (qué ocurre/de qué trata, qué te gusta/no te gusta y a quién se lo recomendarías)."
+      "Registro informal o neutro: a diferencia de un Essay, en una Review SÍ puedes usar phrasal verbs, idioms y contracciones.",
+      "Tiempos verbales según el tema: para director o actor protagonista usa voz pasiva ('The film was directed by...', 'The protagonist was played by...'); para describir una experiencia pasada usa tiempos narrativos (past simple, past continuous y past perfect).",
+      "Combina siempre descripción, valoración/contraste y recomendación final."
     ]
   }
 ];
