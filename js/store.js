@@ -77,6 +77,3 @@ export async function saveStateToCloud() {
     console.error("Error guardando:", e);
   }
 }
-```[cite: 16, 17]
-
-Guárdalo dentro de la carpeta `js/` con el nombre `store.js` y ya lo tendrás listo para subir a GitHub junto con el resto de carpetas. ¿Vas a subir ya los archivos al repositorio?
