@@ -15,6 +15,25 @@ function getShortWritingName(tpl) {
   return tpl?.id || "Writing";
 }
 
+function cleanStepText(step) {
+  return String(step || "")
+    .replace(/^\s*\d+[\.\)]\s*/g, "")
+    .replace(/^\s*\d+[\.\)]\s*/g, "")
+    .trim();
+}
+
+function getTemplateConnectors(tpl) {
+  const raw = Array.isArray(tpl?.connectors) && tpl.connectors.length > 0
+    ? tpl.connectors
+    : Array.isArray(tpl?.linkers) && tpl.linkers.length > 0
+      ? tpl.linkers
+      : Array.isArray(tpl?.usefulLanguage)
+        ? tpl.usefulLanguage
+        : [];
+
+  return raw.map(item => String(item || "").trim()).filter(Boolean);
+}
+
 export function renderExamTab(tabName, container) {
   if (tabName === "writing") {
     renderWritingSection(container);
@@ -113,20 +132,25 @@ function renderWritingSection(container) {
       </div>
     </div>
 
-    ${templates.map(tpl => `
-      <div class="card">
-        <div class="card-header">
-          <h4>${tpl.name || getShortWritingName(tpl)}</h4>
-          <span class="pill">${tpl.meta || ""}</span>
+    ${templates.map(tpl => {
+      const steps = Array.isArray(tpl.structure) ? tpl.structure : [];
+      const connectors = getTemplateConnectors(tpl);
+
+      return `
+        <div class="card">
+          <div class="card-header">
+            <h4>${tpl.name || getShortWritingName(tpl)}</h4>
+            <span class="pill">${tpl.meta || ""}</span>
+          </div>
+          <ol style="padding-left: 1.2rem; margin: 10px 0; font-size:0.92rem;">
+            ${steps.map(step => `<li style="margin-bottom:6px;">${cleanStepText(step)}</li>`).join("")}
+          </ol>
+          <div style="background:var(--cambridge-light); padding:8px 12px; border-radius:8px; font-size:0.85rem;">
+            <strong>Conectores y expresiones B2:</strong> ${connectors.length > 0 ? connectors.join(" · ") : "Añade conectores en writing-templates.js"}
+          </div>
         </div>
-        <ol style="padding-left: 1.2rem; margin: 10px 0; font-size:0.92rem;">
-          ${(tpl.structure || []).map(step => `<li style="margin-bottom:4px;">${step}</li>`).join("")}
-        </ol>
-        <div style="background:var(--cambridge-light); padding:8px 12px; border-radius:8px; font-size:0.85rem;">
-          <strong>Conectores B2 recomendados:</strong> ${(tpl.connectors || []).join(" · ")}
-        </div>
-      </div>
-    `).join("")}
+      `;
+    }).join("")}
   `;
 
   document.querySelectorAll("[data-w-inc]").forEach(btn => {
