@@ -482,5 +482,150 @@ export const vocabularyList = [
     topic: "Natural Disasters",
     meaning: "arriesgado / peligroso",
     example: "It would be far too risky to blow up a large asteroid."
+  },
+  // ================= UNIT 5: VIRTUAL ACTION =================
+  {
+    id: "voc-u5-1",
+    term: "construct",
+    type: "Verb",
+    unit: "Unit 5",
+    topic: "Video Gaming",
+    meaning: "construir / edificar algo a partir de distintas partes",
+    example: "You can build a wall really quickly and construct whole towns in the game."
+  },
+  {
+    id: "voc-u5-2",
+    term: "gather",
+    type: "Verb",
+    unit: "Unit 5",
+    topic: "Video Gaming",
+    meaning: "recolectar / reunir cosas de distintos lugares",
+    example: "Gathering building materials is your first job before night falls."
+  },
+  {
+    id: "voc-u5-3",
+    term: "interact (with)",
+    type: "Verb",
+    unit: "Unit 5",
+    topic: "Video Gaming",
+    meaning: "interactuar / hablar y hacer cosas con otros jugadores o personajes",
+    example: "I prefer games which allow you to interact with other players."
+  },
+  {
+    id: "voc-u5-4",
+    term: "exchange",
+    type: "Verb",
+    unit: "Unit 5",
+    topic: "Video Gaming",
+    meaning: "intercambiar / dar algo y recibir otra cosa a cambio",
+    example: "I enjoy exchanging stuff with villagers and other players."
+  },
+  {
+    id: "voc-u5-5",
+    term: "slide",
+    type: "Verb",
+    unit: "Unit 5",
+    topic: "Video Gaming",
+    meaning: "deslizarse / moverse suavemente sobre una superficie",
+    example: "You can slide down a roof, jump off it and glide along the ground."
+  },
+  {
+    id: "voc-u5-6",
+    term: "dive",
+    type: "Verb",
+    unit: "Unit 5",
+    topic: "Video Gaming",
+    meaning: "zambullirse / lanzarse de cabeza o moverse rápido para evitar algo",
+    example: "I dived behind a wall when I heard the car approaching."
+  },
+  {
+    id: "voc-u5-7",
+    term: "roll",
+    type: "Verb",
+    unit: "Unit 5",
+    topic: "Video Gaming",
+    meaning: "rodar / moverse girando o volcar",
+    example: "You just have to be careful that your car doesn't roll over."
+  },
+  {
+    id: "voc-u5-8",
+    term: "balance (on)",
+    type: "Verb",
+    unit: "Unit 5",
+    topic: "Video Gaming",
+    meaning: "hacer equilibrio / mantenerse sin caer hacia los lados",
+    example: "You can jump on top of a moving rocket and balance on it as it flies."
+  },
+  {
+    id: "voc-u5-9",
+    term: "steer",
+    type: "Verb",
+    unit: "Unit 5",
+    topic: "Video Gaming",
+    meaning: "dirigir / girar el volante o controlar la dirección de un vehículo",
+    example: "I can steer around obstacles that appear without ever crashing."
+  },
+  {
+    id: "voc-u5-10",
+    term: "overtake",
+    type: "Verb",
+    unit: "Unit 5",
+    topic: "Video Gaming",
+    meaning: "adelantar a otro vehículo o persona que va en la misma dirección",
+    example: "I can overtake most of the cars I come across on the track."
+  },
+  {
+    id: "voc-u5-11",
+    term: "chase",
+    type: "Verb",
+    unit: "Unit 5",
+    topic: "Video Gaming",
+    meaning: "perseguir a alguien o algo para atraparlo",
+    example: "If another car starts to chase me, I brake to slow down."
+  },
+  {
+    id: "voc-u5-12",
+    term: "brake / put brakes on",
+    type: "Verb",
+    unit: "Unit 5",
+    topic: "Video Gaming",
+    meaning: "frenar / reducir la velocidad de un vehículo o detenerlo",
+    example: "If she doesn't brake soon, she'll crash on the next corner."
+  },
+  {
+    id: "voc-u5-13",
+    term: "reverse",
+    type: "Verb",
+    unit: "Unit 5",
+    topic: "Video Gaming",
+    meaning: "ir marcha atrás / conducir un vehículo hacia atrás",
+    example: "He won't be able to drive straight in — he'll have to reverse."
+  },
+  {
+    id: "voc-u5-14",
+    term: "soundtrack / release / criticism / survive",
+    type: "Noun / Verb",
+    unit: "Unit 5",
+    topic: "Video Gaming",
+    meaning: "banda sonora / lanzamiento / crítica / sobrevivir",
+    example: "The soundtrack wasn't great, and the game's latest release got mixed criticism."
+  },
+  {
+    id: "voc-u5-15",
+    term: "embarrassment / encouragement / fitness / weakness",
+    type: "Word Formation",
+    unit: "Unit 5",
+    topic: "Video Gaming",
+    meaning: "sustantivos con '-ness' y '-ment' (vergüenza, ánimo, forma física, debilidad)",
+    example: "My parents and teachers gave me a lot of encouragement to try new challenges."
+  },
+  {
+    id: "voc-u5-16",
+    term: "superb / dreadful / ridiculous / packed with",
+    type: "Adjective",
+    unit: "Unit 5",
+    topic: "Video Gaming",
+    meaning: "adjetivos enfáticos para reseñas (magnífico, pésimo/horrible, ridículo, repleto de)",
+    example: "The graphics are superb, whereas some of the bugs are ridiculous."
   }
 ];
