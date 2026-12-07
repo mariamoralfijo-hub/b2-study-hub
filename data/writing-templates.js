@@ -1,71 +1,91 @@
 export const writingTemplates = [
   {
     id: "essay",
-    title: "An Essay (Part 1 — Obligatorio)",
-    unit: "Unit 1",
-    wordCount: "140–190 palabras",
+    name: "Part 1: Essay",
+    meta: "140–190 palabras · Registro formal / neutro",
     structure: [
-      "1. Introducción: Plantea el tema directamente y responde a la pregunta del enunciado (acuerdo/desacuerdo o postura general).",
-      "2. Párrafo 2 (Nota 1): Desarrolla la primera idea dada en el enunciado con razones y ejemplos.",
-      "3. Párrafo 3 (Nota 2): Desarrolla la segunda idea dada en el enunciado (puedes contrastar puntos de vista).",
-      "4. Párrafo 4 (Tu propia idea): Introduce una tercera idea original que no estaba en las notas.",
-      "5. Conclusión: Resume tus argumentos principales y reafirma tu opinión final sin añadir ideas nuevas."
+      "Introducción: Presenta el tema del enunciado en tus propias palabras y adelanta tu postura general sin dar aún todos los detalles.",
+      "Párrafo 2 (Nota 1): Desarrolla el primer punto obligatorio del enunciado explicando el porqué y dando un ejemplo claro.",
+      "Párrafo 3 (Nota 2): Desarrolla el segundo punto obligatorio del enunciado (puedes contrastar ventajas y desventajas).",
+      "Párrafo 4 (Tu propia idea): Introduce una tercera idea original tuya (por ejemplo, tiempo disponible, coste o impacto a largo plazo) y justifícala.",
+      "Conclusión: Resume tus ideas principales y cierra reafirmando tu opinión final sin meter argumentos nuevos."
     ],
-    usefulPhrases: [
-      "Introducir / ordenar ideas: First of all, ... / In order to ..., ... / Similarly, ... / Finally, ...",
-      "Contrastar puntos de vista: Some people think that ... / Other people might think that ... / On the one hand, ... On the other hand, ...",
-      "Dar opinión y justificar: Personally, I think that ... / I particularly dislike/enjoy ... / There is no doubt that ...",
-      "Concluir: These examples illustrate why ... / To sum up, ... / In conclusion, ..."
-    ],
-    tips: [
-      "Registro formal/neutro: evita contracciones informales excesivas y usa conectores variados.",
-      "Puntuación (Prepare to Write Unit 1): mayúscula al inicio de frase, con el pronombre 'I', días, meses, idiomas y nacionalidades; coma para separar elementos de una lista y tras conectores iniciales.",
-      "Asegúrate de cubrir las 3 notas (las 2 del enunciado + tu propia idea) en 5 párrafos claros."
-    ]
-  },
-  {
-    id: "email",
-    title: "An Informal Email / Letter (Part 2)",
-    unit: "Unit 3",
-    wordCount: "140–190 palabras",
-    structure: [
-      "1. Saludo inicial cercano: 'Hi [Nombre],' o 'Hey [Nombre],'.",
-      "2. Párrafo de apertura: Reacciona al correo de tu amigo/a ('It's great to hear from you!' / 'Thanks for your email.').",
-      "3. Cuerpo (2–3 párrafos): Responde a todas las preguntas del correo, haz sugerencias y justifica tus ideas.",
-      "4. Despedida informal: Una frase corta de cierre ('Hope this helps!' / 'Let me know how it goes.') + firma ('Have fun,' / 'Take care,' / 'Cheers,')."
-    ],
-    usefulPhrases: [
-      "Apertura: Dear X, / Hi X, / It's great to hear from you! / I hope you're well. / How's it going?",
-      "Hacer sugerencias: What about + -ing...? / How about + -ing...? / You might (not) want to... / Why not + infinitivo...? / If you fancy..., I really recommend + -ing...",
-      "Dar razones y explicar: because / because of (+ sustantivo) / since / as",
-      "Cierre informal: Have fun! / Take care, / Keep in touch, / Cheers,"
-    ],
-    tips: [
-      "Usa formas contraídas (I'm, it's, you'll, don't, they'd) para que suene natural y cercano.",
-      "Incluye lenguaje informal y phrasal verbs vistos en clase (ej. fall out with, take after, get on well, look after).",
-      "Ojo con 'because' vs. 'because of': después de 'because' va sujeto + verbo; después de 'because of' va un sustantivo o pronombre (ej. 'because of the weather')."
+    connectors: [
+      "On the one hand / On the other hand",
+      "Furthermore / Moreover / In addition",
+      "However / Nevertheless / Although",
+      "Consequently / As a result",
+      "To sum up / In conclusion"
     ]
   },
   {
     id: "review",
-    title: "A Review (Part 2 — Libro, película, serie, juego o experiencia)",
-    unit: "Unit 5",
-    wordCount: "140–190 palabras",
+    name: "Part 2: Review",
+    meta: "140–190 palabras · Registro informal o neutro",
     structure: [
-      "1. Title: Nombre de la película, libro, serie, juego o local (ej. 'Dark Souls by Stephen King' o 'Taco Bell in London - a review').",
-      "2. Introduction: Identifica qué reseñas (autores, director, reparto o premisa) y procura captar la atención del lector (por ejemplo, con una pregunta retórica/narrativa).",
-      "3. Body: Describe el libro, película, serie o experiencia y responde a todas las preguntas planteadas en la tarea.",
-      "4. Recommendation: Resume tu valoración y cierra con una recomendación clara."
+      "Título: Escribe un título claro y llamativo que indique qué reseñas (un libro, película, serie, lugar o experiencia)[cite: 17, 18].",
+      "Introducción: Identifica qué estás reseñando (obra, creador/director/reparto o lugar) y capta la atención del lector (por ejemplo, con una pregunta retórica)[cite: 17, 18].",
+      "Desarrollo (Cuerpo): Describe el contenido o la experiencia y responde a las preguntas del enunciado. Usa la pasiva para mencionar director/protagonistas y tiempos narrativos (Past Simple, Past Continuous, Past Perfect) si hablas de una experiencia[cite: 17, 18].",
+      "Recomendación final: Resume tu valoración y di claramente a quién se lo recomiendas o por qué merece (o no) la pena[cite: 17, 18]."
     ],
-    usefulPhrases: [
-      "Giving background: This show stars... / The play is directed by... / The film is about... / It's set in... / The story is based on... / There are many memorable characters including... / The main theme of the film is...",
-      "Expressions that introduce a contrast: On the plus side,... / On the down side,... / On the one hand,... / On the other hand,...",
-      "Recommending: Overall, I'd recommend... / All in all, the film was... / I wouldn't hesitate to recommend... / I wouldn't encourage anyone to... / I would recommend this film to anyone. / Although I enjoyed it, I would not recommend it for... / It's one of the best (shows) I've ever seen. / Although I am not normally keen on (musicals), I am glad that I decided to go. / The (film) lifts you out of your everyday life."
+    connectors: [
+      "This show stars... / The film is about... / It's set in...",
+      "The story is based on... / There are memorable characters including...",
+      "On the plus side... / On the down side...",
+      "Although / Even though / While",
+      "Overall, I'd recommend... / I wouldn't hesitate to recommend..."
+    ]
+  },
+  {
+    id: "report",
+    name: "Part 2: Report",
+    meta: "140–190 palabras · Registro formal / semipersonal",
+    structure: [
+      "Encabezado y título: Indica el destinatario/motivo y un título descriptivo en mayúsculas o destacado.",
+      "Introducción: Explica el propósito del informe y de dónde procede la información recogida.",
+      "Apartados con subtítulos: Organiza los puntos pedidos por el enunciado en párrafos breves con subtítulos propios (por ejemplo, Current facilities o Areas for improvement).",
+      "Conclusión y recomendaciones: Resume los hallazgos principales y propón mejoras concretas y realistas."
     ],
-    tips: [
-      "Registro informal o neutro: a diferencia de un Essay, en una Review SÍ puedes usar phrasal verbs, idioms y contracciones.",
-      "Tiempos verbales según el tema: para director o actor protagonista usa voz pasiva ('The film was directed by...', 'The protagonist was played by...'); para describir una experiencia pasada usa tiempos narrativos (past simple, past continuous y past perfect).",
-      "Combina siempre descripción, valoración/contraste y recomendación final."
+    connectors: [
+      "The aim of this report is to...",
+      "According to... / The majority of...",
+      "In addition / Furthermore",
+      "However / Despite this",
+      "I strongly recommend that... / It would be advisable to..."
+    ]
+  },
+  {
+    id: "email",
+    name: "Part 2: Email / Letter",
+    meta: "140–190 palabras · Tono acorde al destinatario",
+    structure: [
+      "Saludo: Usa un saludo acorde al destinatario (Hi + nombre si es cercano; Dear + nombre/apellido si es más formal).",
+      "Párrafo de apertura: Agradece o responde al mensaje recibido y expón el motivo principal de tu correo.",
+      "Párrafos del cuerpo: Responde a cada punto o pregunta del enunciado de forma ordenada y natural.",
+      "Cierre y despedida: Indica los siguientes pasos o espera de respuesta, y despídete coherentemente (Best wishes / All the best / Kind regards)."
+    ],
+    connectors: [
+      "Thanks so much for getting in touch...",
+      "As for... / Regarding...",
+      "What's more / Besides",
+      "Let me know if... / Looking forward to hearing from you"
+    ]
+  },
+  {
+    id: "article",
+    name: "Part 2: Article",
+    meta: "140–190 palabras · Tono atractivo y participativo",
+    structure: [
+      "Titular: Crea un título pegadizo que despierte curiosidad en los lectores de una revista o web.",
+      "Entrada: Engancha al lector con una pregunta, anécdota breve o situación cotidiana.",
+      "Desarrollo: Expón tus ideas o experiencias en párrafos claros con ejemplos vivos y variedad léxica B2.",
+      "Cierre: Termina con una reflexión memorable o una invitación a que el lector comparta su opinión."
+    ],
+    connectors: [
+      "Have you ever wondered...?",
+      "Picture this... / Imagine...",
+      "Not only... but also...",
+      "At the end of the day / In short"
     ]
   }
 ];
