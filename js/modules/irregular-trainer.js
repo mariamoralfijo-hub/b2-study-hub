@@ -1,5 +1,5 @@
 import { irregularVerbs } from "../../data/irregular-verbs.js";
-import { userState } from "../store.js";
+import { userState, saveStateToCloud, isReadOnlyMode } from "../store.js";
 
 const LOCAL_KEY = "b2_irregular_verbs_progress_v1";
 
@@ -8,6 +8,9 @@ let currentIndex = 0;
 let isRevealed = false;
 
 function getProgressMap() {
+  if (userState.irregularProgress && Object.keys(userState.irregularProgress).length > 0) {
+    return userState.irregularProgress;
+  }
   if (!userState.irregularProgress) {
     try {
       const saved = JSON.parse(localStorage.getItem(LOCAL_KEY) || "{}");
@@ -19,13 +22,15 @@ function getProgressMap() {
   return userState.irregularProgress;
 }
 
-function saveProgressMap(map) {
+async function saveProgressMap(map) {
+  if (isReadOnlyMode()) return;
   userState.irregularProgress = map;
   try {
     localStorage.setItem(LOCAL_KEY, JSON.stringify(map));
   } catch {
-    // Ignorar errores de almacenamiento si el modo privado bloquea localStorage
+    // Ignorar errores de almacenamiento si el navegador restringe localStorage
   }
+  await saveStateToCloud();
 }
 
 function getDeck() {
@@ -45,8 +50,10 @@ function getDeck() {
   return combined.length > 0 ? combined : irregularVerbs;
 }
 
-function markVerb(verbId, known, container) {
-  const progress = getProgressMap();
+async function markVerb(verbId, known, container) {
+  if (isReadOnlyMode()) return;
+
+  const progress = { ...getProgressMap() };
   const prev = progress[verbId] || { attempts: 0 };
 
   progress[verbId] = {
@@ -56,7 +63,7 @@ function markVerb(verbId, known, container) {
     updatedAt: Date.now()
   };
 
-  saveProgressMap(progress);
+  await saveProgressMap(progress);
   isRevealed = false;
 
   const nextDeck = getDeck();
@@ -69,6 +76,8 @@ function markVerb(verbId, known, container) {
 
 export function renderIrregularSection(container) {
   const progress = getProgressMap();
+  const readOnly = isReadOnlyMode();
+
   const reviewCount = irregularVerbs.filter(v => progress[v.id]?.status === "review").length;
   const masteredCount = irregularVerbs.filter(v => progress[v.id]?.status === "mastered").length;
 
@@ -87,10 +96,20 @@ export function renderIrregularSection(container) {
       <button class="sub-btn ${filterMode === "mastered" ? "active" : ""}" id="iv-tab-mastered">
         ✅ Me los sé (${masteredCount})
       </button>
-      <button class="sub-btn" id="iv-reset" style="margin-left:auto;">
+      <button
+        class="sub-btn"
+        id="iv-reset"
+        ${readOnly ? "disabled style='margin-left:auto;opacity:0.4;cursor:not-allowed;'" : "style='margin-left:auto;'"}
+      >
         🔄 Reiniciar
       </button>
     </div>
+
+    ${readOnly ? `
+      <div class="card" style="padding:12px 16px; margin-bottom:12px; font-size:0.85rem; color:var(--text-muted);">
+        🔒 Modo solo lectura: puedes consultar los verbos y ejemplos sin modificar el progreso del alumno.
+      </div>
+    ` : ""}
 
     ${!verb ? `
       <div class="card" style="padding:28px; text-align:center;">
@@ -127,10 +146,18 @@ export function renderIrregularSection(container) {
             </p>
 
             <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
-              <button id="iv-no-btn" style="background:#dc2626; color:#fff; border:none; padding:10px 18px; border-radius:8px; cursor:pointer; font-weight:600;">
+              <button
+                id="iv-no-btn"
+                ${readOnly ? "disabled" : ""}
+                style="background:#dc2626; color:#fff; border:none; padding:10px 18px; border-radius:8px; cursor:${readOnly ? "not-allowed" : "pointer"}; opacity:${readOnly ? "0.4" : "1"}; font-weight:600;"
+              >
                 ← No me lo sé (Repasar)
               </button>
-              <button id="iv-yes-btn" style="background:#16a34a; color:#fff; border:none; padding:10px 18px; border-radius:8px; cursor:pointer; font-weight:600;">
+              <button
+                id="iv-yes-btn"
+                ${readOnly ? "disabled" : ""}
+                style="background:#16a34a; color:#fff; border:none; padding:10px 18px; border-radius:8px; cursor:${readOnly ? "not-allowed" : "pointer"}; opacity:${readOnly ? "0.4" : "1"}; font-weight:600;"
+              >
                 Me lo sé →
               </button>
             </div>
@@ -161,8 +188,9 @@ export function renderIrregularSection(container) {
     renderIrregularSection(container);
   });
 
-  document.getElementById("iv-reset")?.addEventListener("click", () => {
-    saveProgressMap({});
+  document.getElementById("iv-reset")?.addEventListener("click", async () => {
+    if (readOnly) return;
+    await saveProgressMap({});
     currentIndex = 0;
     isRevealed = false;
     renderIrregularSection(container);
@@ -179,11 +207,11 @@ export function renderIrregularSection(container) {
     renderIrregularSection(container);
   });
 
-  document.getElementById("iv-no-btn")?.addEventListener("click", () => {
-    markVerb(verb.id, false, container);
+  document.getElementById("iv-no-btn")?.addEventListener("click", async () => {
+    await markVerb(verb.id, false, container);
   });
 
-  document.getElementById("iv-yes-btn")?.addEventListener("click", () => {
-    markVerb(verb.id, true, container);
+  document.getElementById("iv-yes-btn")?.addEventListener("click", async () => {
+    await markVerb(verb.id, true, container);
   });
 }
