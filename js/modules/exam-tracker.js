@@ -1,6 +1,6 @@
 import { examData } from "../../data/exam-format.js";
 import { writingTemplates } from "../../data/writing-templates.js";
-import { userState, saveStateToCloud } from "../store.js";
+import { userState, saveStateToCloud, isReadOnlyMode } from "../store.js";
 
 export function renderExamTab(tabName, container) {
   if (tabName === "writing") {
@@ -52,7 +52,7 @@ export function renderExamTab(tabName, container) {
     document.querySelectorAll("[data-time]").forEach(btn => {
       btn.addEventListener("click", (e) => {
         clearInterval(interval);
-        let seconds = Number(e.target.dataset.time);
+        let seconds = Number(e.currentTarget.dataset.time);
         const display = document.getElementById("timer-display");
         interval = setInterval(() => {
           seconds--;
@@ -70,7 +70,8 @@ export function renderExamTab(tabName, container) {
 }
 
 function renderWritingSection(container) {
-  const counts = userState.writingsCount || { essay: 0, review: 0, report: 0, email: 0 };
+  const counts = userState.writingsCount || { essay: 0, review: 0, report: 0, email: 0, article: 0 };
+  const readOnly = isReadOnlyMode();
 
   container.innerHTML = `
     <div class="card">
@@ -78,14 +79,15 @@ function renderWritingSection(container) {
         <h3>✍️ Contador de Writings Realizados</h3>
         <span class="pill">20% del examen · 1h 20m</span>
       </div>
+      ${readOnly ? `<p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:10px;">🔒 Modo solo lectura: puedes consultar los contadores y plantillas sin modificar el progreso.</p>` : ""}
       <div class="grid-2">
         ${writingTemplates.map(tpl => `
           <div class="counter-box">
-            <span><strong>${tpl.name.split(":")[1]}</strong></span>
+            <span><strong>${tpl.name.split(":")[1] || tpl.name}</strong></span>
             <div class="counter-controls">
-              <button data-w-dec="${tpl.id}">-</button>
+              <button data-w-dec="${tpl.id}" ${readOnly ? "disabled style='opacity:0.4;cursor:not-allowed;'" : ""}>-</button>
               <strong>${counts[tpl.id] || 0}</strong>
-              <button data-w-inc="${tpl.id}">+</button>
+              <button data-w-inc="${tpl.id}" ${readOnly ? "disabled style='opacity:0.4;cursor:not-allowed;'" : ""}>+</button>
             </div>
           </div>
         `).join("")}
@@ -110,7 +112,8 @@ function renderWritingSection(container) {
 
   document.querySelectorAll("[data-w-inc]").forEach(btn => {
     btn.addEventListener("click", async (e) => {
-      const id = e.target.dataset.wInc;
+      if (readOnly) return;
+      const id = e.currentTarget.dataset.wInc;
       userState.writingsCount[id] = (userState.writingsCount[id] || 0) + 1;
       await saveStateToCloud();
       renderWritingSection(container);
@@ -119,7 +122,8 @@ function renderWritingSection(container) {
 
   document.querySelectorAll("[data-w-dec]").forEach(btn => {
     btn.addEventListener("click", async (e) => {
-      const id = e.target.dataset.wDec;
+      if (readOnly) return;
+      const id = e.currentTarget.dataset.wDec;
       if ((userState.writingsCount[id] || 0) > 0) {
         userState.writingsCount[id]--;
         await saveStateToCloud();
