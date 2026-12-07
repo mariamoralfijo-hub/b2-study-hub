@@ -627,5 +627,222 @@ export const vocabularyList = [
     topic: "Video Gaming",
     meaning: "adjetivos enfáticos para reseñas (magnífico, pésimo/horrible, ridículo, repleto de)",
     example: "The graphics are superb, whereas some of the bugs are ridiculous."
+  },
+// ================= AÑADIDOS DESDE B2.XLSX Y MATERIALES B2 (UNITS 1–5) =================
+  {
+    id: "voc-u1-18",
+    term: "growth mindset / fixed mindset",
+    type: "Noun Phrase",
+    unit: "Unit 1",
+    topic: "Education",
+    meaning: "mentalidad de crecimiento / mentalidad fija",
+    example: "People with a growth mindset view challenges as opportunities rather than setbacks."
+  },
+  {
+    id: "voc-u1-19",
+    term: "skills development / professional achievement",
+    type: "Noun Phrase",
+    unit: "Unit 1",
+    topic: "Education",
+    meaning: "desarrollo de habilidades / logro profesional",
+    example: "Good study habits support both skills development and future professional achievement."
+  },
+  {
+    id: "voc-u1-20",
+    term: "take the growth mindset approach",
+    type: "Verb Phrase",
+    unit: "Unit 1",
+    topic: "Education",
+    meaning: "adoptar un enfoque de mentalidad de crecimiento",
+    example: "Students who take the growth mindset approach learn from their mistakes."
+  },
+  {
+    id: "voc-u1-21",
+    term: "connection / decision / permission / preparation",
+    type: "Word Formation",
+    unit: "Unit 1",
+    topic: "Education",
+    meaning: "conexión / decisión / permiso / preparación",
+    example: "There is a strong connection between regular preparation and exam confidence."
+  },
+  {
+    id: "voc-u1-22",
+    term: "catch up with",
+    type: "Phrasal Verb",
+    unit: "Unit 1",
+    topic: "Education",
+    meaning: "ponerse al día (con alguien o con el temario atrasado)",
+    example: "I missed two lessons last week, so I need to catch up with my notes."
+  },
+  {
+    id: "voc-u2-13",
+    term: "give a performance / release a track",
+    type: "Verb Phrase",
+    unit: "Unit 2",
+    topic: "Music",
+    meaning: "dar una actuación / lanzar una canción o tema",
+    example: "The band released a new track online and gave an incredible live performance."
+  },
+  {
+    id: "voc-u2-14",
+    term: "musical talent / plot",
+    type: "Noun Phrase",
+    unit: "Unit 2",
+    topic: "Music",
+    meaning: "talento musical / trama o argumento",
+    example: "She showed great musical talent from a very young age."
+  },
+  {
+    id: "voc-u2-15",
+    term: "line-up / headliner / festivalgoer / backstage rider",
+    type: "Noun",
+    unit: "Unit 2",
+    topic: "Music",
+    meaning: "cartel de artistas / cabeza de cartel / asistente a un festival / peticiones de camerino",
+    example: "Thousands of festivalgoers arrived early to see the main headliner."
+  },
+  {
+    id: "voc-u2-16",
+    term: "iconic",
+    type: "Adjective",
+    unit: "Unit 2",
+    topic: "Music",
+    meaning: "icónico / emblemático",
+    example: "The venue is famous for its iconic stage and lively atmosphere."
+  },
+  {
+    id: "voc-u2-17",
+    term: "catchy (tune) / in tune / lyrics / beat",
+    type: "Adjective / Noun",
+    unit: "Unit 2",
+    topic: "Music",
+    meaning: "pegadiza (melodía) / afinado / letra de una canción / ritmo o base",
+    example: "It's such a catchy tune that everyone was singing the lyrics by the end."
+  },
+  {
+    id: "voc-u3-13",
+    term: "claim / order / quarrel with",
+    type: "Verb",
+    unit: "Unit 3",
+    topic: "Family & Relationships",
+    meaning: "afirmar o sostener / ordenar o mandar / discutir o reñir con alguien",
+    example: "Lily claimed that she had already replied to her dad's message."
+  },
+  {
+    id: "voc-u3-14",
+    term: "from time to time / on one's own",
+    type: "Phrase",
+    unit: "Unit 3",
+    topic: "Family & Relationships",
+    meaning: "de vez en cuando / por uno mismo o a solas",
+    example: "Siblings argue from time to time, yet they always support each other."
+  },
+  {
+    id: "voc-u3-15",
+    term: "trade / swap / worth less than",
+    type: "Verb / Adjective",
+    unit: "Unit 3",
+    topic: "Family & Relationships",
+    meaning: "intercambiar o cambiar / valer menos que",
+    example: "She persuaded me into swapping my old coins for her shiny ones."
+  },
+  {
+    id: "voc-u3-16",
+    term: "get in touch with / keep in touch with / lose touch with",
+    type: "Phrase",
+    unit: "Unit 3",
+    topic: "Family & Relationships",
+    meaning: "ponerse en contacto / seguir en contacto / perder el contacto con alguien",
+    example: "Even when we live far apart, we try to keep in touch every week."
+  },
+  {
+    id: "voc-u3-17",
+    term: "make up with (someone)",
+    type: "Phrasal Verb",
+    unit: "Unit 3",
+    topic: "Family & Relationships",
+    meaning: "hacer las paces / reconciliarse con alguien tras una discusión",
+    example: "After arguing all afternoon, they finally made up with each other."
+  },
+  {
+    id: "voc-u3-18",
+    term: "put up with",
+    type: "Phrasal Verb",
+    unit: "Unit 3",
+    topic: "Family & Relationships",
+    meaning: "aguantar / tolerar algo o a alguien molesto",
+    example: "I don't know how she puts up with her brother's constant noise."
+  },
+  {
+    id: "voc-u4-13",
+    term: "heavy snow / rainstorm",
+    type: "Noun Phrase",
+    unit: "Unit 4",
+    topic: "Natural Disasters",
+    meaning: "nevada intensa / tormenta de lluvia o chubasco",
+    example: "Heavy snow blocked mountain roads and a sudden rainstorm flooded the streets."
+  },
+  {
+    id: "voc-u4-14",
+    term: "bound to",
+    type: "Adjective",
+    unit: "Unit 4",
+    topic: "Natural Disasters",
+    meaning: "seguro que / destinado a que ocurra",
+    example: "Extreme weather is bound to cause disruption if cities aren't prepared."
+  },
+  {
+    id: "voc-u4-15",
+    term: "smoke alarm / naked flame / socket / extinguish",
+    type: "Noun / Verb",
+    unit: "Unit 4",
+    topic: "Natural Disasters",
+    meaning: "detector de humo / llama viva o al descubierto / enchufe / apagar o extinguir",
+    example: "Never leave candles unattended near curtains or naked flames."
+  },
+  {
+    id: "voc-u4-16",
+    term: "along / amongst / beneath / throughout",
+    type: "Preposition / Adverb",
+    unit: "Unit 4",
+    topic: "Natural Disasters",
+    meaning: "a lo largo de / entre varios o en medio de / debajo de / por todo o a lo largo de",
+    example: "A bright object moving amongst the stars caught the astronomer's eye."
+  },
+  {
+    id: "voc-u4-17",
+    term: "pour (= rain heavily) / flooding / drought",
+    type: "Verb / Noun",
+    unit: "Unit 4",
+    topic: "Natural Disasters",
+    meaning: "llover a cántaros / inundaciones / sequía",
+    example: "It was pouring with rain, and the local river was close to flooding."
+  },
+  {
+    id: "voc-u5-17",
+    term: "blink / display / browse",
+    type: "Verb",
+    unit: "Unit 5",
+    topic: "Video Gaming",
+    meaning: "parpadear o destellar / mostrar en pantalla / navegar o curiosear",
+    example: "The screen displays your score while you browse new levels and upgrades."
+  },
+  {
+    id: "voc-u5-18",
+    term: "run out of / be cut off / break down",
+    type: "Phrasal Verb",
+    unit: "Unit 5",
+    topic: "Video Gaming",
+    meaning: "quedarse sin (recursos, batería, tiempo) / quedar aislado / averiarse o estropearse",
+    example: "If you run out of fuel before the finish line, you lose the race."
+  },
+  {
+    id: "voc-u5-19",
+    term: "compelling / gripping / predictable / tedious",
+    type: "Adjective",
+    unit: "Unit 5",
+    topic: "Video Gaming",
+    meaning: "convincente o absorbente / apasionante / predecible / tedioso o pesado",
+    example: "The storyline is gripping at first, though the ending is a bit predictable."
   }
 ];
