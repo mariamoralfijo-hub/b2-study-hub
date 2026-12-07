@@ -2,6 +2,7 @@ import { initCloudSync, setSyncKey, userState } from "./store.js";
 import { renderVocabSection } from "./modules/vocab-trainer.js";
 import { renderGrammarSection } from "./modules/grammar-view.js";
 import { renderExamTab } from "./modules/exam-tracker.js";
+import { renderIrregularSection } from "./modules/irregular-trainer.js";
 import { vocabularyList } from "../data/vocabulary.js";
 
 let activeTab = "cuaderno";
@@ -44,6 +45,8 @@ function renderCurrentView() {
     const body = document.getElementById("cuaderno-body");
     if (activeSubTab === "vocab") renderVocabSection(body);
     else renderGrammarSection(body);
+  } else if (activeTab === "irregular") {
+    renderIrregularSection(contentEl);
   } else {
     renderExamTab(activeTab, contentEl);
   }
@@ -53,8 +56,8 @@ function renderCurrentView() {
 document.querySelectorAll(".nav-btn").forEach(btn => {
   btn.addEventListener("click", (e) => {
     document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-    e.target.classList.add("active");
-    activeTab = e.target.dataset.tab;
+    e.currentTarget.classList.add("active");
+    activeTab = e.currentTarget.dataset.tab;
     renderCurrentView();
   });
 });
