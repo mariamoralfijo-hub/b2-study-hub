@@ -117,21 +117,29 @@ export const grammarTopics = [
     title: "Making Comparisons & Modifiers",
     notes: [
       {
-        heading: "1. Diferencia pequeña vs. diferencia grande",
-        rule: "Para expresar una diferencia pequeña delante de un comparativo usamos: slightly / a bit / a little + comparativo. Para expresar una diferencia grande usamos: far / much / a lot / a good deal + comparativo.",
+        heading: "1. Estructuras comparativas clave",
+        rule: "Además del comparativo estándar (-er / more ... than), puedes usar 'less + adjective + than', estructuras de igualdad con 'as + adjective + as' y negaciones con 'not as/so + adjective + as'.",
         examples: [
-          "A slightly smaller asteroid suddenly appeared.",
-          "Some asteroids are far bigger than that.",
-          "In terms of potential damage, this asteroid would be a good deal worse."
+          "less cold than / less difficult than",
+          "as cold as / as powerful as",
+          "not as cold as / not so powerful as"
         ]
       },
       {
-        heading: "2. Igualdad, superlativos y comparativas dobles",
-        rule: "Igualdad: (almost / nearly / not quite) as + adjetivo + as. Superlativos reforzados: easily / by far + the + superlativo. Proporcionalidad: The + comparativo..., the + comparativo...",
+        heading: "2. Comparativas dobles proporcionales",
+        rule: "Para expresar que un cambio provoca otro de forma proporcional, usa 'the + comparativo ..., the + comparativo ...' o 'the more/less + cláusula ..., the more/less + cláusula ...' separadas por coma.",
         examples: [
-          "The asteroid was not quite as large as the one in 1908.",
-          "It was easily the largest object to enter the Earth's atmosphere.",
-          "The smaller asteroids are, the harder it is to spot them."
+          "The higher you go, the colder it gets.",
+          "The more I listen to this music, the more I like it."
+        ]
+      },
+      {
+        heading: "3. Modificadores de comparativos y superlativos",
+        rule: "Delante de un comparativo + than podemos matizar con 'a little / a bit / slightly' (pequeña diferencia) o 'a good/great deal / far / (not) a lot / (not) much' (gran diferencia), y con 'almost / (not) nearly + as + adj + as'. Delante de 'the + superlativo' podemos usar 'easily / by far / probably / possibly'.",
+        examples: [
+          "Scotland is a bit colder than England. / My motorbike is not a lot more powerful than my brother's.",
+          "My house is almost as big as yours.",
+          "Your house is by far the biggest one in this road."
         ]
       }
     ],
