@@ -1,5 +1,5 @@
 import { vocabularyList } from "../../data/vocabulary.js";
-import { userState, saveStateToCloud } from "../store.js";
+import { userState, saveStateToCloud, isReadOnlyMode } from "../store.js";
 
 const DAILY_LIMIT = 10;
 
@@ -10,15 +10,17 @@ let selectedTopic = "ALL";
 
 export function renderVocabSection(container) {
   const now = Date.now();
+  const readOnly = isReadOnlyMode();
+  const vocabProgress = userState.vocabProgress || {};
 
   const dueWords = vocabularyList.filter(word => {
-    const progress = userState.vocabProgress[word.id];
+    const progress = vocabProgress[word.id];
     if (!progress) return true;
     return progress.nextReview <= now;
   });
 
   const todayBatch = dueWords.slice(0, DAILY_LIMIT);
-  const masteredCount = Object.values(userState.vocabProgress).filter(p => p.box >= 3).length;
+  const masteredCount = Object.values(vocabProgress).filter(p => p.box >= 3).length;
 
   // Extraer opciones únicas dinámicamente de tu vocabulary.js
   const types = ["ALL", ...new Set(vocabularyList.map(w => w.type).filter(Boolean))];
@@ -50,7 +52,7 @@ export function renderVocabSection(container) {
     </div>`;
   } else {
     const current = todayBatch[0];
-    const currentBox = userState.vocabProgress[current.id]?.box || 1;
+    const currentBox = vocabProgress[current.id]?.box || 1;
 
     html += `
       <div class="flashcard">
@@ -62,11 +64,13 @@ export function renderVocabSection(container) {
         
         <div id="answer-area" class="hidden">
           <div class="flashcard-answer">${current.meaning}</div>
-          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px;">¿La sabías sin dudar?</p>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px;">
+            ${readOnly ? "🔒 Modo solo lectura: puntuación desactivada." : "¿La sabías sin dudar?"}
+          </p>
           <div class="btn-group">
-            <button class="btn-action btn-fail" data-score="fail">❌ No me la sé (Mañana)</button>
-            <button class="btn-action btn-doubt" data-score="doubt">⚠️ Con dudas (En 3 días)</button>
-            <button class="btn-action btn-ok" data-score="ok">✅ Me la sé (En 7 días)</button>
+            <button class="btn-action btn-fail" data-score="fail" ${readOnly ? "disabled style='opacity:0.4;cursor:not-allowed;'" : ""}>❌ No me la sé (Mañana)</button>
+            <button class="btn-action btn-doubt" data-score="doubt" ${readOnly ? "disabled style='opacity:0.4;cursor:not-allowed;'" : ""}>⚠️ Con dudas (En 3 días)</button>
+            <button class="btn-action btn-ok" data-score="ok" ${readOnly ? "disabled style='opacity:0.4;cursor:not-allowed;'" : ""}>✅ Me la sé (En 7 días)</button>
           </div>
         </div>
       </div>
@@ -117,7 +121,7 @@ export function renderVocabSection(container) {
         ${filteredList.length === 0
           ? `<p style="color:var(--text-muted); text-align:center; padding:1rem;">No hay palabras con ese filtro todavía.</p>`
           : filteredList.map(w => {
-              const box = userState.vocabProgress[w.id]?.box || 0;
+              const box = vocabProgress[w.id]?.box || 0;
               const status = box >= 3 ? "✅ Dominada" : box > 0 ? "🔄 Repasando" : "🆕 Nueva";
               return `
                 <div style="padding: 10px 0; border-bottom: 1px solid var(--border-color); display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
@@ -144,7 +148,7 @@ export function renderVocabSection(container) {
   // Eventos de filtros
   document.querySelectorAll("[data-filter-type]").forEach(btn => {
     btn.addEventListener("click", (e) => {
-      selectedType = e.target.dataset.filterType;
+      selectedType = e.currentTarget.dataset.filterType;
       renderVocabSection(container);
     });
   });
@@ -185,7 +189,8 @@ export function renderVocabSection(container) {
 
     document.querySelectorAll("[data-score]").forEach(btn => {
       btn.addEventListener("click", async (e) => {
-        const result = e.target.dataset.score;
+        if (readOnly) return;
+        const result = e.currentTarget.dataset.score;
         const wordId = todayBatch[0].id;
         const dayMs = 24 * 60 * 60 * 1000;
 
@@ -200,6 +205,7 @@ export function renderVocabSection(container) {
           nextTime = now + (7 * dayMs);
         }
 
+        if (!userState.vocabProgress) userState.vocabProgress = {};
         userState.vocabProgress[wordId] = { box: newBox, nextReview: nextTime };
         await saveStateToCloud();
         renderVocabSection(container);
