@@ -4,6 +4,173 @@ import { irregularVerbs } from "../../data/irregular-verbs.js";
 import { vocabularyList } from "../../data/vocabulary.js";
 import { userState, saveStateToCloud, isReadOnlyMode } from "../store.js";
 
+let activeTimerInterval = null;
+
+function stopActiveTimer() {
+  if (activeTimerInterval) {
+    clearInterval(activeTimerInterval);
+    activeTimerInterval = null;
+  }
+}
+
+function formatSeconds(totalSec) {
+  const safe = Math.max(0, Number(totalSec) || 0);
+  const mins = String(Math.floor(safe / 60)).padStart(2, "0");
+  const secs = String(safe % 60).padStart(2, "0");
+  return `${mins}:${secs}`;
+}
+
+function getDefaultTimerConfig(sectionKey) {
+  switch (sectionKey) {
+    case "writing":
+      return {
+        defaultMinutes: 80,
+        title: "Cronómetro de Simulacro — Writing",
+        presets: [
+          { label: "Examen completo (80 min)", minutes: 80 },
+          { label: "1 Writing suelto (40 min)", minutes: 40 }
+        ]
+      };
+    case "reading":
+      return {
+        defaultMinutes: 75,
+        title: "Cronómetro de Simulacro — Reading & Use of English",
+        presets: [
+          { label: "Bloque completo (75 min)", minutes: 75 },
+          { label: "Use of English (35 min)", minutes: 35 }
+        ]
+      };
+    case "listening":
+      return {
+        defaultMinutes: 40,
+        title: "Cronómetro de Simulacro — Listening",
+        presets: [
+          { label: "Listening completo (40 min)", minutes: 40 },
+          { label: "Bloque corto (15 min)", minutes: 15 }
+        ]
+      };
+    case "speaking":
+    default:
+      return {
+        defaultMinutes: 14,
+        title: "Cronómetro de Speaking — B2 First",
+        presets: [
+          { label: "Part 2: Fotos (1 min)", minutes: 1 },
+          { label: "Part 3: Debate (2 min)", minutes: 2 },
+          { label: "Part 3: Decisión (1 min)", minutes: 1 },
+          { label: "Bloque completo (14 min)", minutes: 14 }
+        ]
+      };
+  }
+}
+
+function renderTimerCard(sectionKey) {
+  const cfg = getDefaultTimerConfig(sectionKey);
+  const initialSeconds = cfg.defaultMinutes * 60;
+
+  return `
+    <div class="card" style="border-left: 4px solid var(--cambridge-navy);">
+      <div class="card-header">
+        <h4>⏱️ ${cfg.title}</h4>
+        <span class="pill">Simulacro</span>
+      </div>
+      <div style="font-size: 2.2rem; font-weight: 800; text-align: center; margin: 12px 0; letter-spacing: 1px;" id="section-timer-display">
+        ${formatSeconds(initialSeconds)}
+      </div>
+      <div class="btn-group" style="justify-content: center; margin-bottom: 12px;">
+        <button class="btn-primary" id="timer-toggle-btn">▶ Iniciar</button>
+        <button class="btn-secondary" id="timer-reset-btn">↺ Reiniciar</button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;">
+        ${cfg.presets.map(p => `
+          <button class="pill" style="cursor: pointer; border: none;" data-preset-min="${p.minutes}">
+            ${p.label}
+          </button>
+        `).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function bindTimerEvents(sectionKey) {
+  stopActiveTimer();
+
+  const cfg = getDefaultTimerConfig(sectionKey);
+  let baseSeconds = cfg.defaultMinutes * 60;
+  let remainingSeconds = baseSeconds;
+  let isRunning = false;
+
+  const displayEl = document.getElementById("section-timer-display");
+  const toggleBtn = document.getElementById("timer-toggle-btn");
+  const resetBtn = document.getElementById("timer-reset-btn");
+
+  function updateUI() {
+    if (displayEl) {
+      displayEl.textContent = remainingSeconds <= 0 ? "⏰ ¡TIEMPO!" : formatSeconds(remainingSeconds);
+    }
+    if (toggleBtn) {
+      toggleBtn.textContent = isRunning ? "⏸ Pausar" : "▶ Iniciar";
+    }
+  }
+
+  function pause() {
+    isRunning = false;
+    stopActiveTimer();
+    updateUI();
+  }
+
+  function start() {
+    if (isRunning) return;
+    if (remainingSeconds <= 0) {
+      remainingSeconds = baseSeconds;
+    }
+    isRunning = true;
+    updateUI();
+
+    activeTimerInterval = setInterval(() => {
+      remainingSeconds--;
+      if (remainingSeconds <= 0) {
+        remainingSeconds = 0;
+        pause();
+        return;
+      }
+      updateUI();
+    }, 1000);
+  }
+
+  function reset(newMinutes = null) {
+    pause();
+    if (typeof newMinutes === "number" && newMinutes > 0) {
+      baseSeconds = newMinutes * 60;
+    }
+    remainingSeconds = baseSeconds;
+    updateUI();
+  }
+
+  if (toggleBtn) {
+    toggleBtn.addEventListener("click", () => {
+      if (isRunning) pause();
+      else start();
+    });
+  }
+
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => reset());
+  }
+
+  document.querySelectorAll("[data-preset-min]").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      const mins = Number(e.currentTarget.dataset.presetMin);
+      if (mins > 0) {
+        reset(mins);
+        start();
+      }
+    });
+  });
+
+  updateUI();
+}
+
 function getShortWritingName(tpl) {
   if (typeof tpl?.name === "string" && tpl.name.trim()) {
     if (tpl.name.includes(":")) {
@@ -35,6 +202,8 @@ function getTemplateConnectors(tpl) {
 }
 
 export function renderExamTab(tabName, container) {
+  stopActiveTimer();
+
   if (tabName === "writing") {
     renderWritingSection(container);
     return;
@@ -46,23 +215,6 @@ export function renderExamTab(tabName, container) {
     return;
   }
 
-  let extraTool = "";
-
-  if (tabName === "speaking") {
-    extraTool = `
-      <div class="card" style="border-top: 4px solid var(--cambridge-navy);">
-        <h4>⏱️ Cronómetro Oficial de Speaking</h4>
-        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:10px;">Practica los tiempos reales sin pasarte:</p>
-        <div style="font-size: 2rem; font-weight: 800; text-align:center; margin: 10px 0;" id="timer-display">01:00</div>
-        <div class="btn-group">
-          <button class="btn-primary" data-time="60">Part 2: Turno Largo (1 min)</button>
-          <button class="btn-primary" data-time="120">Part 3: Debate (2 min)</button>
-          <button class="btn-primary" data-time="60">Part 3: Decisión (1 min)</button>
-        </div>
-      </div>
-    `;
-  }
-
   container.innerHTML = `
     <div class="card">
       <div class="card-header">
@@ -71,7 +223,7 @@ export function renderExamTab(tabName, container) {
       </div>
       <p><strong>⏱️ Duración:</strong> ${info.time || ""} · <strong>📋 Formato:</strong> ${info.summary || ""}</p>
     </div>
-    ${extraTool}
+    ${renderTimerCard(tabName)}
     ${(info.parts || []).map(p => `
       <div class="card">
         <div class="card-header">
@@ -84,34 +236,19 @@ export function renderExamTab(tabName, container) {
     `).join("")}
   `;
 
-  if (tabName === "speaking") {
-    let interval;
-    document.querySelectorAll("[data-time]").forEach(btn => {
-      btn.addEventListener("click", (e) => {
-        clearInterval(interval);
-        let seconds = Number(e.currentTarget.dataset.time);
-        const display = document.getElementById("timer-display");
-        interval = setInterval(() => {
-          seconds--;
-          const m = String(Math.floor(seconds / 60)).padStart(2, "0");
-          const s = String(seconds % 60).padStart(2, "0");
-          if (display) display.textContent = `${m}:${s}`;
-          if (seconds <= 0) {
-            clearInterval(interval);
-            if (display) display.textContent = "⏰ ¡TIEMPO!";
-          }
-        }, 1000);
-      });
-    });
-  }
+  bindTimerEvents(tabName);
 }
 
 function renderWritingSection(container) {
+  stopActiveTimer();
+
   const counts = userState.writingsCount || { essay: 0, review: 0, report: 0, email: 0, article: 0 };
   const readOnly = isReadOnlyMode();
   const templates = Array.isArray(writingTemplates) ? writingTemplates : [];
 
   container.innerHTML = `
+    ${renderTimerCard("writing")}
+
     <div class="card">
       <div class="card-header">
         <h3>✍️ Contador de Writings Realizados</h3>
@@ -153,6 +290,8 @@ function renderWritingSection(container) {
     }).join("")}
   `;
 
+  bindTimerEvents("writing");
+
   document.querySelectorAll("[data-w-inc]").forEach(btn => {
     btn.addEventListener("click", async (e) => {
       if (readOnly) return;
@@ -179,6 +318,8 @@ function renderWritingSection(container) {
 }
 
 export function renderProfessorSummary(container) {
+  stopActiveTimer();
+
   const vocabProgress = userState.vocabProgress || {};
   const masteredVocab = Object.values(vocabProgress).filter(p => p.box >= 3).length;
 
