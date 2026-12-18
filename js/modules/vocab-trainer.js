@@ -1,5 +1,5 @@
 import { vocabularyList } from "../../data/vocabulary.js";
-import { userState, saveStateToCloud, isReadOnlyMode } from "../store.js";
+import { userState, updateProgress, isReadOnlyMode } from "../store.js";
 
 const DAILY_LIMIT = 10;
 
@@ -205,10 +205,12 @@ export function renderVocabSection(container) {
           nextTime = now + (7 * dayMs);
         }
 
-        if (!userState.vocabProgress) userState.vocabProgress = {};
-        userState.vocabProgress[wordId] = { box: newBox, nextReview: nextTime };
-        await saveStateToCloud();
-        renderVocabSection(container);
+        const buttons = [...container.querySelectorAll("[data-score]")];
+        buttons.forEach(button => { button.disabled = true; });
+        await updateProgress(state => ({
+          vocabProgress: { ...state.vocabProgress, [wordId]: { box: newBox, nextReview: nextTime } }
+        }));
+        buttons.forEach(button => { button.disabled = false; });
       });
     });
   }
