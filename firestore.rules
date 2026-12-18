@@ -32,6 +32,41 @@ service cloud.firestore {
       allow get: if canRead(studentId);
       allow create: if canWrite(studentId) && validChanges(request.resource.data.keys());
       allow update: if canWrite(studentId) && validChanges(request.resource.data.diff(resource.data).affectedKeys());
+
+      // Private writing resources. Each text type has one PDF manifest and up to eight byte chunks.
+      match /writing_pdfs/{type} {
+        function validType() {
+          return type in ['essay', 'review', 'report', 'email', 'article'];
+        }
+
+        function validPdf() {
+          let data = request.resource.data;
+          return data.keys().hasOnly(['name', 'size', 'chunkCount']) &&
+            data.name is string && data.name.size() > 4 && data.name.size() <= 200 &&
+            data.size is int && data.size > 0 && data.size <= 5242880 &&
+            data.chunkCount is int && data.chunkCount >= 1 && data.chunkCount <= 8 &&
+            data.size <= data.chunkCount * 655360 &&
+            data.size > (data.chunkCount - 1) * 655360;
+        }
+
+        allow get, delete: if validType() && canWrite(studentId);
+        allow create, update: if validType() && canWrite(studentId) && validPdf();
+
+        match /chunks/{index} {
+          function validChunkId() {
+            return index in ['0', '1', '2', '3', '4', '5', '6', '7'];
+          }
+
+          function validChunk() {
+            let data = request.resource.data;
+            return data.keys().hasOnly(['data']) && data.data is bytes &&
+              data.data.size() > 0 && data.data.size() <= 655360;
+          }
+
+          allow get, delete: if validType() && validChunkId() && canWrite(studentId);
+          allow create, update: if validType() && validChunkId() && canWrite(studentId) && validChunk();
+        }
+      }
     }
   }
 }
