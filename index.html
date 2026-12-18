@@ -42,7 +42,7 @@
   <div id="pin-modal" class="modal hidden">
     <form class="modal-content practice-form" id="login-form" aria-labelledby="access-title">
       <h2 id="access-title">Accede a Study Hub</h2>
-      <p id="access-help">Escribe tu identificador de alumno o tu clave de acceso completa.</p>
+      <p id="access-help">Escribe tu identificador o tu correo de acceso.</p>
       <div class="access-field">
         <label for="sync-key-input">Clave de acceso</label>
         <div class="password-field">
@@ -56,11 +56,11 @@
           </button>
         </div>
       </div>
-      <div class="access-field" id="student-password-field" hidden>
-        <label for="student-password-input">Contraseña de alumno</label>
+      <div class="access-field" id="access-password-field" hidden>
+        <label for="access-password-input">Contraseña</label>
         <div class="password-field">
-          <input type="password" id="student-password-input" autocomplete="current-password" maxlength="128" disabled aria-describedby="student-password-help">
-          <button type="button" class="password-toggle" data-password-toggle="student-password-input" aria-controls="student-password-input" aria-label="Mostrar u ocultar la contraseña de alumno" aria-pressed="false">
+          <input type="password" id="access-password-input" autocomplete="current-password" maxlength="128" disabled aria-describedby="access-password-help">
+          <button type="button" class="password-toggle" data-password-toggle="access-password-input" aria-controls="access-password-input" aria-label="Mostrar u ocultar la contraseña" aria-pressed="false">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/>
               <circle cx="12" cy="12" r="2.5"/>
@@ -68,7 +68,7 @@
             </svg>
           </button>
         </div>
-        <p id="student-password-help" class="muted">Usa la contraseña privada configurada para tu cuenta de alumno en Firebase.</p>
+        <p id="access-password-help" class="muted">Usa la contraseña de tu cuenta de Study Hub.</p>
       </div>
       <p id="login-feedback" class="form-feedback" role="alert"></p>
       <button id="save-sync-key" class="btn-primary" type="submit">Conectar</button>
