@@ -38,10 +38,12 @@ export function isReadOnlyMode() {
 }
 
 const studentIdentifier = /^[a-z0-9_-]{1,60}$/;
-const privateSecret = /^[A-Za-z0-9_-]{24,128}$/;
+const mariaEmail = "maria_b2@studyhub.alumn";
+const mariaStudentAccount = "maria_b2_cambridge.alumno";
 
 export function needsStudentPassword(key) {
-  return studentIdentifier.test(key.trim());
+  const cleanKey = key.trim();
+  return studentIdentifier.test(cleanKey) || cleanKey.toLowerCase() === mariaEmail;
 }
 
 export async function connectWithKey(key, password = "") {
@@ -54,22 +56,25 @@ export async function connectWithKey(key, password = "") {
     account = `${id}.${role}`;
     secret = value;
   } else if (needsStudentPassword(cleanKey)) {
-    if (!privateSecret.test(password)) throw new Error("Introduce tu contraseña privada de alumna o alumno.");
-    account = `${cleanKey}.alumno`;
+    if (!password) throw new Error("Introduce tu contraseña de Firebase.");
+    account = cleanKey.toLowerCase() === mariaEmail ? mariaStudentAccount : `${cleanKey}.alumno`;
     secret = password;
   } else {
     throw new Error("Introduce tu identificador de alumno o una clave de acceso completa.");
   }
 
+  const email = account === mariaStudentAccount ? mariaEmail : `${account}@access.studyhub.invalid`;
   try {
-    const email = account === "maria_b2_cambridge.alumno"
-      ? "maria_b2@studyhub.alumn"
-      : `${account}@access.studyhub.invalid`;
     await signInWithEmailAndPassword(auth, email, secret);
   } catch (error) {
-    throw new Error(error.code === "auth/network-request-failed"
-      ? "No se pudo conectar con Firebase. Inténtalo de nuevo."
-      : "La clave no se pudo validar. Comprueba el acceso con la academia.");
+    const messages = {
+      "auth/network-request-failed": "No se pudo conectar con Firebase. Inténtalo de nuevo.",
+      "auth/operation-not-allowed": "Activa Correo electrónico/contraseña en Firebase Authentication.",
+      "auth/too-many-requests": "Firebase bloqueó temporalmente los intentos. Espera y vuelve a probar.",
+      "auth/unauthorized-domain": "Autoriza el dominio de Study Hub en Firebase Authentication.",
+      "auth/user-disabled": "La cuenta está desactivada en Firebase Authentication."
+    };
+    throw new Error(messages[error.code] ?? "Firebase no pudo validar la cuenta y la contraseña. Comprueba los datos en Authentication.");
   }
 }
 
@@ -170,3 +175,4 @@ export async function updateProgress(change) {
     return false;
   }
 }
+	
