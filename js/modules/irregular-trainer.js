@@ -1,36 +1,12 @@
 import { irregularVerbs } from "../../data/irregular-verbs.js";
-import { userState, saveStateToCloud, isReadOnlyMode } from "../store.js";
+import { userState, updateProgress, isReadOnlyMode } from "../store.js";
 
-const LOCAL_KEY = "b2_irregular_verbs_progress_v1";
-
-let filterMode = "all"; // "all" | "review" | "mastered"
+let filterMode = "all";
 let currentIndex = 0;
 let isRevealed = false;
 
 function getProgressMap() {
-  if (userState.irregularProgress && Object.keys(userState.irregularProgress).length > 0) {
-    return userState.irregularProgress;
-  }
-  if (!userState.irregularProgress) {
-    try {
-      const saved = JSON.parse(localStorage.getItem(LOCAL_KEY) || "{}");
-      userState.irregularProgress = saved;
-    } catch {
-      userState.irregularProgress = {};
-    }
-  }
   return userState.irregularProgress;
-}
-
-async function saveProgressMap(map) {
-  if (isReadOnlyMode()) return;
-  userState.irregularProgress = map;
-  try {
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(map));
-  } catch {
-    // Ignorar errores de almacenamiento si el navegador restringe localStorage
-  }
-  await saveStateToCloud();
 }
 
 function getDeck() {
@@ -53,25 +29,23 @@ function getDeck() {
 async function markVerb(verbId, known, container) {
   if (isReadOnlyMode()) return;
 
-  const progress = { ...getProgressMap() };
-  const prev = progress[verbId] || { attempts: 0 };
-
-  progress[verbId] = {
-    status: known ? "mastered" : "review",
-    box: known ? 3 : 1,
-    attempts: prev.attempts + 1,
-    updatedAt: Date.now()
-  };
-
-  await saveProgressMap(progress);
+  const updatedAt = Date.now();
+  const buttons = [...container.querySelectorAll("#iv-no-btn, #iv-yes-btn")];
+  buttons.forEach(button => { button.disabled = true; });
   isRevealed = false;
-
-  const nextDeck = getDeck();
-  if (currentIndex >= nextDeck.length) {
-    currentIndex = 0;
-  }
-
-  renderIrregularSection(container);
+  const saved = await updateProgress(state => ({
+    irregularProgress: {
+      ...state.irregularProgress,
+      [verbId]: {
+        status: known ? "mastered" : "review",
+        box: known ? 3 : 1,
+        attempts: (state.irregularProgress[verbId]?.attempts ?? 0) + 1,
+        updatedAt
+      }
+    }
+  }));
+  if (!saved) isRevealed = true;
+  buttons.forEach(button => { button.disabled = false; });
 }
 
 export function renderIrregularSection(container) {
@@ -190,10 +164,9 @@ export function renderIrregularSection(container) {
 
   document.getElementById("iv-reset")?.addEventListener("click", async () => {
     if (readOnly) return;
-    await saveProgressMap({});
     currentIndex = 0;
     isRevealed = false;
-    renderIrregularSection(container);
+    await updateProgress(() => ({ irregularProgress: {} }));
   });
 
   document.getElementById("iv-reveal-btn")?.addEventListener("click", () => {
