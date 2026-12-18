@@ -1,4 +1,4 @@
-import { connectWithKey, disconnect, initCloudSync, needsStudentPassword, session } from "./store.js";
+import { connectWithKey, disconnect, initCloudSync, needsPassword, session } from "./store.js";
 import { renderVocabSection } from "./modules/vocab-trainer.js";
 import { renderGrammarSection } from "./modules/grammar-view.js";
 import { renderExamTab, resetTimers, stopActiveTimer } from "./modules/exam-tracker.js";
@@ -16,8 +16,8 @@ const progressMessage = document.getElementById("progress-message");
 const login = document.getElementById("pin-modal");
 const loginForm = document.getElementById("login-form");
 const loginInput = document.getElementById("sync-key-input");
-const studentPassword = document.getElementById("student-password-input");
-const studentPasswordField = document.getElementById("student-password-field");
+const passwordInput = document.getElementById("access-password-input");
+const passwordField = document.getElementById("access-password-field");
 const visibilityButtons = loginForm.querySelectorAll("[data-password-toggle]");
 
 const studentTabs = [
@@ -104,15 +104,15 @@ visibilityButtons.forEach(button => {
 });
 
 function updatePasswordField() {
-  const needsPassword = needsStudentPassword(loginInput.value);
-  studentPasswordField.hidden = !needsPassword;
-  studentPassword.required = needsPassword;
-  studentPassword.disabled = !needsPassword;
-  if (!needsPassword) {
-    studentPassword.value = "";
-    setPasswordVisible(studentPasswordField.querySelector("[data-password-toggle]"), false);
+  const showPassword = needsPassword(loginInput.value);
+  passwordField.hidden = !showPassword;
+  passwordInput.required = showPassword;
+  passwordInput.disabled = !showPassword;
+  if (!showPassword) {
+    passwordInput.value = "";
+    setPasswordVisible(passwordField.querySelector("[data-password-toggle]"), false);
   }
-  return needsPassword;
+  return showPassword;
 }
 
 loginInput.addEventListener("input", updatePasswordField);
@@ -121,15 +121,15 @@ loginForm.addEventListener("submit", async event => {
   event.preventDefault();
   const feedback = document.getElementById("login-feedback");
   const button = document.getElementById("save-sync-key");
-  const needsPassword = updatePasswordField();
+  const requiresPassword = updatePasswordField();
   feedback.textContent = "";
-  if (needsPassword && !studentPassword.reportValidity()) return;
+  if (requiresPassword && !passwordInput.reportValidity()) return;
 
   button.disabled = true;
   loginInput.readOnly = true;
-  studentPassword.readOnly = true;
+  passwordInput.readOnly = true;
   try {
-    await connectWithKey(loginInput.value, studentPassword.value);
+    await connectWithKey(loginInput.value, passwordInput.value);
     loginForm.reset();
     updatePasswordField();
     visibilityButtons.forEach(toggle => setPasswordVisible(toggle, false));
@@ -138,7 +138,7 @@ loginForm.addEventListener("submit", async event => {
   } finally {
     button.disabled = false;
     loginInput.readOnly = false;
-    studentPassword.readOnly = false;
+    passwordInput.readOnly = false;
   }
 });
 
