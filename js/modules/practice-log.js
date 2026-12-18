@@ -70,6 +70,28 @@ function dateLabel(date) {
   return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.split("-").reverse().join("/") : "";
 }
 
+function practiceUrl(value) {
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+function linkForComparison(value) {
+  const url = practiceUrl(value);
+  if (!url) return null;
+  for (const key of [...url.searchParams.keys()]) {
+    const lower = key.toLowerCase();
+    if (lower.startsWith("utm_") || ["fbclid", "gclid"].includes(lower)) {
+      url.searchParams.delete(key);
+    }
+  }
+  url.searchParams.sort();
+  return url.href;
+}
+
 function attemptTitle(attempt) {
   const title = partsFor(attempt.section)[attempt.part];
   return attempt.section === "writing" && attempt.part === "full"
@@ -81,6 +103,7 @@ export function attemptList(attempts, editable = false, showSection = true) {
   if (!attempts.length) return '<p class="muted">Todavía no hay intentos en este historial.</p>';
   return `<ul class="attempt-list">${attempts.map(attempt => {
     const percentage = attempt.score?.percent;
+    const source = practiceUrl(attempt.sourceUrl);
     const duration = attempt.durationSeconds;
     const reference = referenceSeconds(attempt.section, attempt.part);
     const delta = Number.isInteger(duration) && reference && attempt.timing !== "untimed" ? duration - reference : null;
@@ -99,6 +122,7 @@ export function attemptList(attempts, editable = false, showSection = true) {
       <p>${timing ?? "Tiempo sin registrar"}${Number.isInteger(duration) ? ` · ${formatDuration(duration)}` : ""}${reference ? ` · Referencia ${reference / 60} min` : ""}${comparison}</p>
       ${attempt.score?.mode === "ratio" ? `<p class="muted">${escapeHtml(attempt.score.value)} / ${escapeHtml(attempt.score.total)} puntos o aciertos</p>` : ""}
       ${[attempt.feeling, attempt.writingTag].filter(Boolean).map(tag => `<span class="pill attempt-tag">${escapeHtml(tag)}</span>`).join("")}
+      ${source ? `<p><a href="${escapeHtml(source.href)}" target="_blank" rel="noopener noreferrer">Abrir ejercicio · ${escapeHtml(source.hostname)}</a></p>` : ""}
       ${attempt.note ? `<p class="attempt-note">${escapeHtml(attempt.note)}</p>` : ""}
       ${editable ? `<div class="attempt-actions">
         <button type="button" class="sub-btn" data-edit-attempt="${escapeHtml(attempt.id)}">Editar</button>
@@ -165,6 +189,10 @@ export function renderPracticeForm(section) {
         <label>Sensación <select name="feeling"><option value="">Sin etiqueta</option>${options(feelings)}</select></label>
         ${writing ? `<label>Aspecto a revisar <select name="writingTag"><option value="">Sin etiqueta</option>${options(writingTags)}</select></label>` : ""}
       </div>
+      <label>Enlace del ejercicio (opcional)
+        <input type="url" name="sourceUrl" maxlength="1024" placeholder="https://…" aria-describedby="practice-source-status">
+      </label>
+      <p class="muted" id="practice-source-status" role="status" hidden></p>
       <label>Nota breve (opcional) <textarea name="note" rows="2" maxlength="360"></textarea></label>
       <p class="form-feedback" id="practice-feedback" role="status"></p>
       <div class="attempt-actions">
@@ -196,7 +224,19 @@ export function bindPracticeForm(section, container, captureTime) {
   let editing;
   let saving = false;
 
+  function updateSourceNotice() {
+    const notice = form.querySelector("#practice-source-status");
+    const link = linkForComparison(fields.sourceUrl.value.trim());
+    const previous = link ? attemptHistory().filter(attempt =>
+      attempt.id !== editing?.id && linkForComparison(attempt.sourceUrl) === link) : [];
+    notice.hidden = previous.length === 0;
+    notice.textContent = previous.length
+      ? `Ya usaste este enlace ${previous.length === 1 ? "una vez" : `${previous.length} veces`}. Último intento: ${dateLabel(previous[0].date)} · ${sectionNames[previous[0].section]}.`
+      : "";
+  }
+
   function updateFields() {
+    updateSourceNotice();
     const mode = fields.scoreMode.value;
     form.querySelector("#score-fields").hidden = mode === "none";
     form.querySelector("#score-total").hidden = mode !== "ratio";
@@ -230,6 +270,7 @@ export function bindPracticeForm(section, container, captureTime) {
   }
 
   form.addEventListener("change", updateFields);
+  fields.sourceUrl.addEventListener("input", updateSourceNotice);
   for (const field of [fields.minutes, fields.seconds]) {
     field.addEventListener("input", () => {
       if (fields.timing.value === "timer") fields.timing.value = "manual";
@@ -271,6 +312,13 @@ export function bindPracticeForm(section, container, captureTime) {
       return;
     }
 
+    const source = fields.sourceUrl.value.trim();
+    const url = source ? practiceUrl(source) : null;
+    if (source && (!url || url.href.length > 1024)) {
+      feedback.textContent = "Pega un enlace web válido que empiece por https:// o http://.";
+      return;
+    }
+
     const record = {
       id: editing?.id ?? crypto.randomUUID(),
       createdAt: editing?.createdAt ?? Date.now(),
@@ -283,6 +331,7 @@ export function bindPracticeForm(section, container, captureTime) {
       feeling: fields.feeling.value,
       writingTag: fields.writingTag?.value ?? "",
       secondWriting: section === "writing" && fields.part.value === "full" ? fields.secondWriting.value : null,
+      sourceUrl: url?.href ?? "",
       note: fields.note.value.trim()
     };
 
@@ -328,6 +377,7 @@ export function bindPracticeForm(section, container, captureTime) {
     fields.timing.value = attempt.timing;
     fields.feeling.value = attempt.feeling;
     fields.note.value = attempt.note;
+    fields.sourceUrl.value = attempt.sourceUrl ?? "";
     if (section === "writing") {
       fields.secondWriting.value = attempt.secondWriting ?? "review";
       fields.writingTag.value = attempt.writingTag;
