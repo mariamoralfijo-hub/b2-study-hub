@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function access() {
+      return get(/databases/$(database)/documents/b2_access/$(request.auth.uid)).data;
+    }
+
+    function canRead(studentId) {
+      return request.auth != null && access().studentId == studentId &&
+        access().role in ['student', 'teacher'];
+    }
+
+    function canWrite(studentId) {
+      return canRead(studentId) && access().role == 'student';
+    }
+
+    function validChanges(changed) {
+      let data = request.resource.data;
+      return changed.hasOnly(['vocabProgress', 'irregularProgress', 'writingsCount', 'errorLog', 'attempts']) &&
+        (!changed.hasAny(['vocabProgress']) || (data.vocabProgress is map && data.vocabProgress.size() <= 1500)) &&
+        (!changed.hasAny(['irregularProgress']) || (data.irregularProgress is map && data.irregularProgress.size() <= 1500)) &&
+        (!changed.hasAny(['writingsCount']) || (data.writingsCount is map && data.writingsCount.size() <= 5)) &&
+        (!changed.hasAny(['errorLog']) || (data.errorLog is list && data.errorLog.size() <= 250)) &&
+        (!changed.hasAny(['attempts']) || (data.attempts is list && data.attempts.size() <= 500));
+    }
+
+    match /b2_access/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /b2_students/{studentId} {
+      allow get: if canRead(studentId);
+      allow create: if canWrite(studentId) && validChanges(request.resource.data.keys());
+      allow update: if canWrite(studentId) && validChanges(request.resource.data.diff(resource.data).affectedKeys());
+    }
+  }
+}
