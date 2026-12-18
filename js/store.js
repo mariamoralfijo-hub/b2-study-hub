@@ -1,114 +1,148 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+const auth = getAuth(app);
 
-// Clave de acceso de solo lectura para tu profesor (apunta a tu progreso)
-const PROFESSOR_ACCESS = {
-  profe_maria_b2: "maria_b2_cambridge"
-};
+function normalizeState(data = {}) {
+  return {
+    vocabProgress: data.vocabProgress ?? {},
+    irregularProgress: data.irregularProgress ?? {},
+    writingsCount: data.writingsCount ?? {},
+    examScores: data.examScores ?? {},
+    errorLog: Array.isArray(data.errorLog) ? data.errorLog : [],
+    attempts: Array.isArray(data.attempts) ? data.attempts : []
+  };
+}
 
-// Estado por defecto del alumno
-export let userState = {
-  vocabProgress: {}, // { "voc-1": { box: 1, nextReview: 1712345678 } }
-  irregularProgress: {}, // { "iv-1": { status: "mastered" | "review", box: 1 | 3 } }
-  writingsCount: { essay: 0, review: 0, report: 0, email: 0, article: 0 },
-  examScores: { reading: "", listening: "" },
-  errorLog: [] // ["Confundí 'despite' con 'although' en clase"]
-};
+export let userState = normalizeState();
+export let session = { signedIn: false, ready: false, role: null, studentId: null, status: "Conectando…" };
 
-let onStateChangeCallback = null;
-let syncKey = localStorage.getItem("b2_sync_key") || "";
+let notify;
+let stopAccess;
+let stopStudent;
+let studentRef;
+let accessConfirmed = false;
+let generation = 0;
 
-function normalizeKey(rawKey) {
-  return (rawKey || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+function publish(changes, refresh = false) {
+  session = { ...session, ...changes };
+  notify(refresh);
 }
 
 export function isReadOnlyMode() {
-  return Boolean(PROFESSOR_ACCESS[syncKey]);
+  return !session.ready || session.role !== "student";
 }
 
-export function getTargetStudentKey() {
-  return PROFESSOR_ACCESS[syncKey] || syncKey;
+export async function connectWithKey(key) {
+  const match = /^([a-z0-9_-]{1,60})\.(alumno|profesor)\.([A-Za-z0-9_-]{24,128})$/.exec(key.trim());
+  if (!match) throw new Error("Introduce la clave completa que te facilitó la academia.");
+  try {
+    await signInWithEmailAndPassword(auth, `${match[1]}.${match[2]}@access.studyhub.invalid`, match[3]);
+  } catch (error) {
+    throw new Error(error.code === "auth/network-request-failed"
+      ? "No se pudo conectar con Firebase. Inténtalo de nuevo."
+      : "La clave no se pudo validar. Comprueba el acceso con la academia.");
+  }
 }
 
-export function getSyncKey() {
-  return syncKey;
-}
-
-export function setSyncKey(newKey) {
-  const cleanKey = normalizeKey(newKey);
-  if (!cleanKey) return;
-
-  syncKey = cleanKey;
-  // Si es clave de profesor, no sobrescribimos la clave principal guardada si ya existía,
-  // o guardamos la sesión activa para el navegador actual
-  localStorage.setItem("b2_sync_key", syncKey);
-  initCloudSync(onStateChangeCallback);
+export function disconnect() {
+  return signOut(auth);
 }
 
 export function initCloudSync(callback) {
-  onStateChangeCallback = callback;
-  const indicator = document.querySelector("#sync-indicator .dot");
-  const syncText = document.getElementById("sync-text");
+  notify = callback;
+  onAuthStateChanged(auth, user => {
+    const current = ++generation;
+    stopAccess?.();
+    stopStudent?.();
+    stopStudent = undefined;
+    studentRef = undefined;
+    accessConfirmed = false;
+    userState = normalizeState();
+    publish({
+      signedIn: Boolean(user),
+      ready: false,
+      role: null,
+      studentId: null,
+      status: user ? "Conectando…" : "Sin sesión"
+    });
 
-  if (!syncKey) {
-    document.getElementById("pin-modal").classList.remove("hidden");
-    return;
-  }
+    if (!user) return;
+    stopAccess = onSnapshot(doc(db, "b2_access", user.uid), { includeMetadataChanges: true }, snapshot => {
+      if (current !== generation) return;
+      if (snapshot.metadata.fromCache) {
+        accessConfirmed = false;
+        publish({ ready: false, status: "Esperando conexión…" });
+        return;
+      }
 
-  const targetKey = getTargetStudentKey();
-  const readOnly = isReadOnlyMode();
-  const docRef = doc(db, "b2_students", targetKey);
+      const access = snapshot.data();
+      if (!access || !/^[a-z0-9_-]{1,60}$/.test(access.studentId) ||
+          !["student", "teacher"].includes(access.role)) {
+        accessConfirmed = false;
+        stopStudent?.();
+        stopStudent = undefined;
+        studentRef = undefined;
+        userState = normalizeState();
+        publish({ ready: false, role: null, studentId: null, status: "Clave sin acceso asignado" });
+        return;
+      }
 
-  // Escucha en tiempo real: cualquier cambio en móvil o PC actualiza la pantalla al instante
-  onSnapshot(docRef, (docSnap) => {
-    if (indicator) {
-      indicator.className = readOnly ? "dot syncing" : "dot online";
-    }
-    if (syncText) {
-      syncText.textContent = readOnly ? "Solo lectura (Profesor)" : "Conectado";
-    }
-
-    if (docSnap.exists()) {
-      userState = {
-        ...userState,
-        ...docSnap.data(),
-        writingsCount: {
-          ...userState.writingsCount,
-          ...(docSnap.data().writingsCount || {})
-        },
-        examScores: {
-          ...userState.examScores,
-          ...(docSnap.data().examScores || {})
+      const sameAccess = studentRef?.id === access.studentId && session.role === access.role;
+      if (accessConfirmed && sameAccess && stopStudent) return;
+      stopStudent?.();
+      accessConfirmed = true;
+      const ref = doc(db, "b2_students", access.studentId);
+      studentRef = ref;
+      const role = access.role;
+      publish({ ready: false, role, studentId: ref.id, status: "Cargando progreso…" });
+      stopStudent = onSnapshot(ref, { includeMetadataChanges: true }, progress => {
+        if (current !== generation || studentRef !== ref) return;
+        if (!accessConfirmed || progress.metadata.fromCache || progress.metadata.hasPendingWrites) {
+          publish({ ready: false, status: "Esperando datos confirmados…" });
+          return;
         }
-      };
-    } else if (!readOnly) {
-      saveStateToCloud(); // Crea el documento inicial si es la primera vez del alumno
-    }
-
-    if (onStateChangeCallback) onStateChangeCallback();
-  }, (error) => {
-    console.error("Error Firebase:", error);
-    if (indicator) indicator.className = "dot error";
-    if (syncText) syncText.textContent = "Sin conexión";
+        userState = normalizeState(progress.data());
+        publish({ ready: true, status: role === "teacher" ? "Solo lectura (Profesor)" : "Conectado" }, true);
+      }, () => {
+        if (current === generation && studentRef === ref) {
+          publish({ ready: false, status: "No se pudo consultar el progreso" });
+        }
+      });
+    }, () => {
+      if (current !== generation) return;
+      accessConfirmed = false;
+      stopStudent?.();
+      studentRef = undefined;
+      publish({ ready: false, role: null, studentId: null, status: "No se pudo comprobar el acceso" });
+    });
   });
 }
 
-export async function saveStateToCloud() {
-  if (!syncKey || isReadOnlyMode()) return;
-
-  const targetKey = getTargetStudentKey();
-  const syncText = document.getElementById("sync-text");
-  if (syncText) syncText.textContent = "Guardando...";
-
+export async function updateProgress(change) {
+  if (isReadOnlyMode() || !studentRef) return false;
+  const ref = studentRef;
+  const current = generation;
   try {
-    const docRef = doc(db, "b2_students", targetKey);
-    await setDoc(docRef, userState, { merge: true });
-    if (syncText) syncText.textContent = "Conectado";
-  } catch (e) {
-    console.error("Error guardando:", e);
-    if (syncText) syncText.textContent = "Error al guardar";
+    await runTransaction(db, async transaction => {
+      const snapshot = await transaction.get(ref);
+      if (current !== generation || ref !== studentRef || isReadOnlyMode()) {
+        throw new Error("La sesión de estudio ha cambiado.");
+      }
+      const patch = change(normalizeState(snapshot.data()));
+      transaction.set(ref, patch, { mergeFields: Object.keys(patch) });
+    });
+    return current === generation && ref === studentRef;
+  } catch (error) {
+    if (current === generation && ref === studentRef) {
+      publish({ status: error.message === "El historial ha alcanzado su límite."
+        ? error.message
+        : "No se guardó el cambio. Vuelve a intentarlo." });
+    }
+    return false;
   }
 }
