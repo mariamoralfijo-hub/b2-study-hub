@@ -1,83 +1,140 @@
-import { initCloudSync, setSyncKey, userState, isReadOnlyMode } from "./store.js";
+import { connectWithKey, disconnect, initCloudSync, session } from "./store.js";
 import { renderVocabSection } from "./modules/vocab-trainer.js";
 import { renderGrammarSection } from "./modules/grammar-view.js";
-import { renderExamTab, renderProfessorSummary } from "./modules/exam-tracker.js";
+import { renderExamTab, resetTimers, stopActiveTimer } from "./modules/exam-tracker.js";
+import { progressStats, refreshPracticeHistory } from "./modules/practice-log.js";
+import { renderProfessorTab } from "./modules/professor-view.js";
 import { renderIrregularSection } from "./modules/irregular-trainer.js";
 import { vocabularyList } from "../data/vocabulary.js";
 
+const content = document.getElementById("app-content");
+const nav = document.getElementById("main-nav");
+const roadmap = document.querySelector(".roadmap-bar");
+const syncText = document.getElementById("sync-text");
+const sessionButton = document.getElementById("change-session");
+const progressMessage = document.getElementById("progress-message");
+const login = document.getElementById("pin-modal");
+const loginForm = document.getElementById("login-form");
+const loginInput = document.getElementById("sync-key-input");
+
+const studentTabs = [
+  ["cuaderno", "Cuaderno"], ["reading", "Reading & UoE"], ["writing", "Writing"],
+  ["listening", "Listening"], ["speaking", "Speaking"], ["irregular", "Irregular Verbs"]
+];
+const teacherTabs = [["diagnostico", "Diagnóstico"], ["writing", "Writing"], ["cuaderno", "Cuaderno / Vocabulario"]];
 let activeTab = "cuaderno";
-let activeSubTab = "vocab"; // vocab | grammar
+let activeSubTab = "vocab";
+let renderedRole;
+let renderedStudent;
 
-const contentEl = document.getElementById("app-content");
-
-function updateGlobalStats() {
-  const mastered = Object.values(userState.vocabProgress || {}).filter(p => p.box >= 3).length;
-  const totalWritings = Object.values(userState.writingsCount || {}).reduce((a, b) => a + b, 0);
-  document.getElementById("global-stats").textContent = `${mastered} palabras dominadas · ${totalWritings} writings`;
-
-  // Cálculo aproximado de progreso global hacia el examen
-  const vocabRatio = vocabularyList.length > 0 ? (mastered / vocabularyList.length) * 50 : 0;
-  const writingRatio = Math.min((totalWritings / 20) * 50, 50); // Meta: 20 writings en 6 meses
-  document.getElementById("global-progress").style.width = `${Math.max(5, vocabRatio + writingRatio)}%`;
+function updateGlobalStats({ mastered, totalWritings }) {
+  document.getElementById("global-stats").textContent = `${mastered.length} palabras dominadas · ${totalWritings} writings`;
+  const vocabRatio = vocabularyList.length ? mastered.length / vocabularyList.length * 50 : 0;
+  const writingRatio = Math.min(totalWritings / 20, 1) * 50;
+  document.getElementById("global-progress").style.width = `${vocabRatio + writingRatio}%`;
 }
 
-function renderCurrentView() {
-  if (isReadOnlyMode()) {
-    renderProfessorSummary(contentEl);
+function renderView(refresh = false) {
+  const stats = progressStats();
+  updateGlobalStats(stats);
+  if (session.role === "teacher") {
+    renderProfessorTab(activeTab, content, stats);
     return;
   }
-
-  updateGlobalStats();
-
   if (activeTab === "cuaderno") {
-    contentEl.innerHTML = `
+    const draft = refresh ? content.querySelector("#new-error-input")?.value : undefined;
+    content.innerHTML = `
       <div class="sub-nav">
-        <button class="sub-btn ${activeSubTab === "vocab" ? "active" : ""}" id="sub-vocab">🧠 Vocabulary Trainer</button>
-        <button class="sub-btn ${activeSubTab === "grammar" ? "active" : ""}" id="sub-grammar">📘 Grammar & Errores</button>
+        <button class="sub-btn ${activeSubTab === "vocab" ? "active" : ""}" id="sub-vocab">Vocabulary Trainer</button>
+        <button class="sub-btn ${activeSubTab === "grammar" ? "active" : ""}" id="sub-grammar">Grammar & Errores</button>
       </div>
-      <div id="cuaderno-body"></div>
-    `;
-
-    document.getElementById("sub-vocab").addEventListener("click", () => {
+      <div id="cuaderno-body"></div>`;
+    document.getElementById("sub-vocab").onclick = () => {
       activeSubTab = "vocab";
-      renderCurrentView();
-    });
-    document.getElementById("sub-grammar").addEventListener("click", () => {
+      renderView();
+    };
+    document.getElementById("sub-grammar").onclick = () => {
       activeSubTab = "grammar";
-      renderCurrentView();
-    });
-
+      renderView();
+    };
     const body = document.getElementById("cuaderno-body");
     if (activeSubTab === "vocab") renderVocabSection(body);
-    else renderGrammarSection(body);
+    else {
+      renderGrammarSection(body);
+      if (draft) body.querySelector("#new-error-input").value = draft;
+    }
   } else if (activeTab === "irregular") {
-    renderIrregularSection(contentEl);
+    renderIrregularSection(content);
+  } else if (refresh && content.querySelector("#practice-form")) {
+    refreshPracticeHistory(activeTab, content);
   } else {
-    renderExamTab(activeTab, contentEl);
+    renderExamTab(activeTab, content);
   }
 }
 
-// Eventos de navegación principal
-document.querySelectorAll(".nav-btn").forEach(btn => {
-  btn.addEventListener("click", (e) => {
-    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-    e.currentTarget.classList.add("active");
-    activeTab = e.currentTarget.dataset.tab;
-    renderCurrentView();
-  });
+function renderNavigation() {
+  const tabs = session.role === "teacher" ? teacherTabs : studentTabs;
+  nav.innerHTML = tabs.map(([tab, title]) => `<button class="nav-btn ${tab === activeTab ? "active" : ""}"
+    data-tab="${tab}" ${tab === activeTab ? 'aria-current="page"' : ""}>${title}</button>`).join("");
+}
+
+nav.addEventListener("click", event => {
+  const button = event.target.closest("[data-tab]");
+  if (!session.ready || !button || button.dataset.tab === activeTab) return;
+  stopActiveTimer();
+  activeTab = button.dataset.tab;
+  renderNavigation();
+  nav.querySelector(".active").focus();
+  renderView();
 });
 
-// Guardar clave de sincronización inicial
-document.getElementById("save-sync-key").addEventListener("click", () => {
-  const val = document.getElementById("sync-key-input").value;
-  if (val.trim().length >= 4) {
-    document.getElementById("pin-modal").classList.add("hidden");
-    setSyncKey(val);
+loginForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const feedback = document.getElementById("login-feedback");
+  const button = document.getElementById("save-sync-key");
+  button.disabled = true;
+  feedback.textContent = "";
+  try {
+    await connectWithKey(loginInput.value);
+    loginForm.reset();
+  } catch (error) {
+    feedback.textContent = error.message;
+  } finally {
+    button.disabled = false;
   }
 });
 
-// Arrancar app y suscribirse a cambios en tiempo real de Firebase
-renderCurrentView();
-initCloudSync(() => {
-  renderCurrentView();
+sessionButton.addEventListener("click", async () => {
+  try {
+    await disconnect();
+  } catch {
+    syncText.textContent = "No se pudo cerrar la sesión";
+  }
+});
+
+initCloudSync(refresh => {
+  syncText.textContent = session.status;
+  document.querySelector("#sync-indicator .dot").className = session.ready && session.role === "student"
+    ? "dot online" : "dot syncing";
+  document.getElementById("connection-feedback").textContent = session.ready && !session.status.startsWith("Conectado") &&
+    session.role === "student" ? session.status : "";
+  login.classList.toggle("hidden", session.signedIn || session.status !== "Sin sesión");
+  sessionButton.hidden = !session.signedIn;
+  content.hidden = !session.ready;
+  nav.hidden = !session.ready;
+  roadmap.hidden = !session.ready;
+  progressMessage.hidden = session.ready || session.status === "Sin sesión";
+  progressMessage.textContent = session.status;
+
+  if (renderedRole !== session.role || renderedStudent !== session.studentId) {
+    renderedRole = session.role;
+    renderedStudent = session.studentId;
+    activeTab = session.role === "teacher" ? "diagnostico" : "cuaderno";
+    activeSubTab = "vocab";
+    content.replaceChildren();
+    resetTimers();
+    renderNavigation();
+  }
+
+  if (session.ready && refresh) renderView(true);
 });
