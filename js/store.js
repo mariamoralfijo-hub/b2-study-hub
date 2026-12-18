@@ -38,16 +38,29 @@ export function isReadOnlyMode() {
 }
 
 const studentIdentifier = /^[a-z0-9_-]{1,60}$/;
-const mariaEmail = "maria_b2@studyhub.alumn";
+const teacherIdentifier = /^[a-z0-9_-]{1,60}\.profesor$/;
 const mariaStudentAccount = "maria_b2_cambridge.alumno";
+const mariaTeacherAccount = "maria_b2_cambridge.profesor";
 const accountEmails = new Map([
-  [mariaStudentAccount, mariaEmail],
-  ["maria_b2_cambridge.profesor", "maria_b2@studyhub.teacher"]
+  [mariaStudentAccount, "maria_b2@studyhub.alumn"],
+  [mariaTeacherAccount, "maria_b2@studyhub.teacher"]
+]);
+const accountAliases = new Map([
+  ...Array.from(accountEmails, ([account, email]) => [email, account]),
+  ["maria_b2_profesor", mariaTeacherAccount]
 ]);
 
-export function needsStudentPassword(key) {
-  const cleanKey = key.trim();
-  return studentIdentifier.test(cleanKey) || cleanKey.toLowerCase() === mariaEmail;
+function accountForIdentifier(key) {
+  const cleanKey = key.trim().toLowerCase();
+  const alias = accountAliases.get(cleanKey);
+  if (alias) return alias;
+  if (teacherIdentifier.test(cleanKey)) return cleanKey;
+  if (studentIdentifier.test(cleanKey)) return `${cleanKey}.alumno`;
+  return null;
+}
+
+export function needsPassword(key) {
+  return accountForIdentifier(key) !== null;
 }
 
 export async function connectWithKey(key, password = "") {
@@ -59,12 +72,11 @@ export async function connectWithKey(key, password = "") {
     const [, id, role, value] = complete;
     account = `${id}.${role}`;
     secret = value;
-  } else if (needsStudentPassword(cleanKey)) {
-    if (!password) throw new Error("Introduce tu contraseña de Firebase.");
-    account = cleanKey.toLowerCase() === mariaEmail ? mariaStudentAccount : `${cleanKey}.alumno`;
-    secret = password;
   } else {
-    throw new Error("Introduce tu identificador de alumno o una clave de acceso completa.");
+    account = accountForIdentifier(cleanKey);
+    if (!account) throw new Error("Introduce tu identificador, correo de acceso o clave completa.");
+    if (!password) throw new Error("Introduce tu contraseña de Firebase.");
+    secret = password;
   }
 
   const email = accountEmails.get(account) ?? `${account}@access.studyhub.invalid`;
