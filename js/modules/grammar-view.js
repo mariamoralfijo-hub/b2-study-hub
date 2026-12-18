@@ -1,5 +1,6 @@
+import { escapeHtml } from "./practice-log.js";
 import { grammarTopics } from "../../data/grammar.js";
-import { userState, saveStateToCloud, isReadOnlyMode } from "../store.js";
+import { userState, updateProgress, isReadOnlyMode } from "../store.js";
 
 let selectedGrammarUnit = "ALL";
 
@@ -16,10 +17,10 @@ export function renderGrammarSection(container) {
           ? "🔒 Modo solo lectura: estás consultando el muro de errores del alumno."
           : "Apunta aquí los fallos que te corrija tu profe para no repetirlos en el examen."}
       </p>
-      <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <div class="error-entry">
         <input
           type="text"
-          id="new-error-input"
+          id="new-error-input" aria-label="Nuevo error de academia" maxlength="360"
           placeholder="Ej: En non-defining relative clauses no se usa 'that'..."
           ${readOnly ? "disabled" : ""}
           style="flex:1; padding:8px; border:1px solid var(--border-color); border-radius:8px; ${readOnly ? "opacity:0.6;cursor:not-allowed;" : ""}"
@@ -33,8 +34,8 @@ export function renderGrammarSection(container) {
       <ul style="list-style:none;">
         ${(userState.errorLog || []).map((err, index) => `
           <li style="background: #fef2f2; border-left: 3px solid var(--danger); padding: 8px 12px; margin-bottom: 6px; border-radius: 4px; display:flex; justify-content:space-between; gap:8px;">
-            <span>${err}</span>
-            ${readOnly ? "" : `<button data-del-error="${index}" style="border:none; background:none; color:var(--danger); cursor:pointer; font-weight:bold;">✕</button>`}
+            <span>${escapeHtml(err)}</span>
+            ${readOnly ? "" : `<button aria-label="Borrar error" data-del-error="${index}" style="border:none; background:none; color:var(--danger); cursor:pointer; font-weight:bold;">✕</button>`}
           </li>
         `).join("")}
       </ul>
@@ -105,20 +106,26 @@ export function renderGrammarSection(container) {
     if (readOnly) return;
     const input = document.getElementById("new-error-input");
     if (!input || !input.value.trim()) return;
-    if (!userState.errorLog) userState.errorLog = [];
-    userState.errorLog.unshift(input.value.trim());
-    input.value = "";
-    await saveStateToCloud();
-    renderGrammarSection(container);
+    const note = input.value.trim();
+    const button = document.getElementById("add-error-btn");
+    button.disabled = true;
+    const saved = await updateProgress(state => ({ errorLog: [note, ...state.errorLog] }));
+    button.disabled = false;
+    const currentInput = container.querySelector("#new-error-input");
+    if (saved && currentInput?.value.trim() === note) currentInput.value = "";
   });
 
   document.querySelectorAll("[data-del-error]").forEach(btn => {
     btn.addEventListener("click", async (e) => {
       if (readOnly) return;
       const idx = Number(e.currentTarget.dataset.delError);
-      userState.errorLog.splice(idx, 1);
-      await saveStateToCloud();
-      renderGrammarSection(container);
+      const original = userState.errorLog[idx];
+      btn.disabled = true;
+      await updateProgress(state => {
+        if (state.errorLog[idx] !== original) throw new Error("El muro ha cambiado");
+        return { errorLog: state.errorLog.filter((_, position) => position !== idx) };
+      });
+      btn.disabled = false;
     });
   });
 
