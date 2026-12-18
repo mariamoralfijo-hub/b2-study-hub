@@ -5,7 +5,6 @@ const DAILY_LIMIT = 10;
 
 // Estado local de filtros de la vista
 let selectedType = "ALL";
-let selectedUnit = "ALL";
 let selectedTopic = "ALL";
 
 export function renderVocabSection(container) {
@@ -24,15 +23,13 @@ export function renderVocabSection(container) {
 
   // Extraer opciones únicas dinámicamente de tu vocabulary.js
   const types = ["ALL", ...new Set(vocabularyList.map(w => w.type).filter(Boolean))];
-  const units = ["ALL", ...new Set(vocabularyList.map(w => w.unit).filter(Boolean))];
   const topics = ["ALL", ...new Set(vocabularyList.map(w => w.topic).filter(Boolean))];
 
   // Aplicar filtros seleccionados a "Tu Diccionario B2"
   const filteredList = vocabularyList.filter(w => {
     const matchType = selectedType === "ALL" || w.type === selectedType;
-    const matchUnit = selectedUnit === "ALL" || w.unit === selectedUnit;
     const matchTopic = selectedTopic === "ALL" || w.topic === selectedTopic;
-    return matchType && matchUnit && matchTopic;
+    return matchType && matchTopic;
   });
 
   let html = `
@@ -56,7 +53,7 @@ export function renderVocabSection(container) {
 
     html += `
       <div class="flashcard">
-        <span class="pill">${current.type} · ${current.unit || "General"} · ${current.topic} (Nivel ${currentBox}/3)</span>
+        <span class="pill">${[current.type, current.topic].filter(Boolean).join(" · ")} (Nivel ${currentBox}/3)</span>
         <div class="flashcard-term">${current.term}</div>
         <p class="flashcard-example">"${current.example}"</p>
         
@@ -77,12 +74,12 @@ export function renderVocabSection(container) {
     </div>`;
   }
 
-  // Diccionario filtrable por Tipo, Unit y Topic
+  // Diccionario filtrable por tipo y tema
   html += `
     <div class="card">
       <div class="card-header">
         <h4>📚 Tu Diccionario B2 (${filteredList.length} de ${vocabularyList.length})</h4>
-        ${(selectedType !== "ALL" || selectedUnit !== "ALL" || selectedTopic !== "ALL")
+        ${(selectedType !== "ALL" || selectedTopic !== "ALL")
           ? `<button id="reset-vocab-filters" style="border:none; background:var(--bg-body); padding:4px 10px; border-radius:6px; cursor:pointer; font-size:0.8rem; font-weight:600;">Limpiar filtros</button>`
           : ""}
       </div>
@@ -101,20 +98,12 @@ export function renderVocabSection(container) {
         </div>
       </div>
 
-      <!-- Selectores por Unit y Topic -->
-      <div class="grid-2" style="margin-bottom: 12px; gap: 8px;">
-        <div>
-          <label style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">Tema del libro (Unit):</label>
-          <select id="filter-unit" style="width:100%; padding:6px 8px; border-radius:8px; border:1px solid var(--border-color); background:white; margin-top:3px;">
-            ${units.map(u => `<option value="${u}" ${selectedUnit === u ? "selected" : ""}>${u === "ALL" ? "Todas las Units" : u}</option>`).join("")}
+      <div class="practice-form" style="margin-bottom:12px;">
+        <label>Tema
+          <select id="filter-topic">
+            ${topics.map(topic => `<option value="${topic}" ${selectedTopic === topic ? "selected" : ""}>${topic === "ALL" ? "Todos los temas" : topic}</option>`).join("")}
           </select>
-        </div>
-        <div>
-          <label style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">Área temática (Topic):</label>
-          <select id="filter-topic" style="width:100%; padding:6px 8px; border-radius:8px; border:1px solid var(--border-color); background:white; margin-top:3px;">
-            ${topics.map(tp => `<option value="${tp}" ${selectedTopic === tp ? "selected" : ""}>${tp === "ALL" ? "Todos los Topics" : tp}</option>`).join("")}
-          </select>
-        </div>
+        </label>
       </div>
 
       <div style="margin-top: 10px;">
@@ -128,7 +117,6 @@ export function renderVocabSection(container) {
                   <div>
                     <strong>${w.term}</strong>
                     <span class="pill" style="margin-left:6px;">${w.type}</span>
-                    ${w.unit ? `<span class="pill" style="background:var(--bg-body); color:var(--text-muted);">${w.unit}</span>` : ""}
                     ${w.topic ? `<span class="pill" style="background:var(--bg-body); color:var(--text-muted);">${w.topic}</span>` : ""}
                     <br>
                     <small style="display:block; margin-top:4px;">${w.meaning}</small>
@@ -153,14 +141,6 @@ export function renderVocabSection(container) {
     });
   });
 
-  const unitSelect = document.getElementById("filter-unit");
-  if (unitSelect) {
-    unitSelect.addEventListener("change", (e) => {
-      selectedUnit = e.target.value;
-      renderVocabSection(container);
-    });
-  }
-
   const topicSelect = document.getElementById("filter-topic");
   if (topicSelect) {
     topicSelect.addEventListener("change", (e) => {
@@ -173,7 +153,6 @@ export function renderVocabSection(container) {
   if (resetBtn) {
     resetBtn.addEventListener("click", () => {
       selectedType = "ALL";
-      selectedUnit = "ALL";
       selectedTopic = "ALL";
       renderVocabSection(container);
     });
