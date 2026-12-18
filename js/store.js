@@ -40,6 +40,10 @@ export function isReadOnlyMode() {
 const studentIdentifier = /^[a-z0-9_-]{1,60}$/;
 const mariaEmail = "maria_b2@studyhub.alumn";
 const mariaStudentAccount = "maria_b2_cambridge.alumno";
+const accountEmails = new Map([
+  [mariaStudentAccount, mariaEmail],
+  ["maria_b2_cambridge.profesor", "maria_b2@studyhub.teacher"]
+]);
 
 export function needsStudentPassword(key) {
   const cleanKey = key.trim();
@@ -48,7 +52,7 @@ export function needsStudentPassword(key) {
 
 export async function connectWithKey(key, password = "") {
   const cleanKey = key.trim();
-  const complete = /^([a-z0-9_-]{1,60})\.(alumno|profesor)\.([A-Za-z0-9_-]{24,128})$/.exec(cleanKey);
+  const complete = /^([a-z0-9_-]{1,60})\.(alumno|profesor)\.([A-Za-z0-9_-]{1,128})$/.exec(cleanKey);
   let account;
   let secret;
   if (complete) {
@@ -63,7 +67,7 @@ export async function connectWithKey(key, password = "") {
     throw new Error("Introduce tu identificador de alumno o una clave de acceso completa.");
   }
 
-  const email = account === mariaStudentAccount ? mariaEmail : `${account}@access.studyhub.invalid`;
+  const email = accountEmails.get(account) ?? `${account}@access.studyhub.invalid`;
   try {
     await signInWithEmailAndPassword(auth, email, secret);
   } catch (error) {
@@ -175,4 +179,3 @@ export async function updateProgress(change) {
     return false;
   }
 }
-	
