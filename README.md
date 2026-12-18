@@ -1,6 +1,5 @@
 ## `README.md`
 
-```markdown
 # B2 First Study Hub
 
 Cuaderno móvil para preparar Cambridge B2 First. La aplicación es estática y usa los SDK web de Firebase Authentication y Cloud Firestore.
