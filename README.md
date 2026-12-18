@@ -1,3 +1,6 @@
+## `README.md`
+
+```markdown
 # B2 First Study Hub
 
 Cuaderno móvil para preparar Cambridge B2 First. La aplicación es estática y usa los SDK web de Firebase Authentication y Cloud Firestore.
@@ -25,6 +28,8 @@ Para cada alumno elige un ID de 1 a 60 caracteres con minúsculas ASCII, dígito
 
 4. Entrega al alumno `ana_b2.alumno.SECRETO_DEL_ALUMNO` y al profesor `ana_b2.profesor.SECRETO_DEL_PROFESOR`, sustituyendo cada marcador por su valor. Distribúyelos por separado. Firebase Authentication gestiona la sesión y Firestore decide el acceso a partir del UID y su documento en `b2_access`.
 
+El alumno también puede escribir solo su identificador, por ejemplo `maria_b2_cambridge`. Al reconocerlo, la pantalla le pide la contraseña privada de su cuenta `maria_b2_cambridge.alumno@access.studyhub.invalid`. Para el profesor se usa la clave completa. El ojo permite mostrar u ocultar lo que se está escribiendo en ambos campos.
+
 Para retirar un acceso, elimina la asignación de ese UID en `b2_access` desde la consola. Para cambiar un secreto, actualiza la contraseña en Authentication con una cuenta administradora y revoca las sesiones anteriores si la clave se ha compartido por error.
 
 ### Progreso anterior
@@ -42,3 +47,4 @@ Los dos roles escuchan el mismo progreso en tiempo real. Las reglas permiten al 
 ## Diagnóstico
 
 El resumen calcula la media de los intentos puntuados de los últimos 30 días y sugiere un foco a partir del Essay, de los excesos de tiempo o del área con menor media. Las fichas comparan el tiempo con el del bloque completo o con una referencia orientativa de 40 minutos por texto de Writing. Consulta el [formato del examen](https://www.cambridgeenglish.org/exams-and-tests/qualifications/first/format/?level=independent).
+```
