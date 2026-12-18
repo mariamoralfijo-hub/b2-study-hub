@@ -1,3 +1,4 @@
+import { bindWritingPdf, renderWritingPdf } from "./writing-pdfs.js";
 import { examData } from "../../data/exam-format.js";
 import { writingTemplates } from "../../data/writing-templates.js";
 import { bindPracticeForm, formatDuration, renderPracticeForm } from "./practice-log.js";
@@ -225,6 +226,7 @@ function renderWritingSection(container) {
       <h3>Writings realizados</h3>
       <div id="writing-counts" class="grid-2"></div>
     </section>
+    ${renderWritingPdf()}
     ${renderPracticeForm("writing")}
     ${templates.map(tpl => {
       const steps = Array.isArray(tpl.structure) ? tpl.structure : [];
@@ -248,4 +250,5 @@ function renderWritingSection(container) {
   `;
 
   bindPracticeForm("writing", container, bindTimerEvents("writing"));
+  bindWritingPdf(container);
 }
