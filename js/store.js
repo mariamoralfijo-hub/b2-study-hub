@@ -62,7 +62,10 @@ export async function connectWithKey(key, password = "") {
   }
 
   try {
-    await signInWithEmailAndPassword(auth, `${account}@access.studyhub.invalid`, secret);
+    const email = account === "maria_b2_cambridge.alumno"
+      ? "maria_b2@studyhub.alumn"
+      : `${account}@access.studyhub.invalid`;
+    await signInWithEmailAndPassword(auth, email, secret);
   } catch (error) {
     throw new Error(error.code === "auth/network-request-failed"
       ? "No se pudo conectar con Firebase. Inténtalo de nuevo."
@@ -167,4 +170,3 @@ export async function updateProgress(change) {
     return false;
   }
 }
-```
