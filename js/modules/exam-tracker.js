@@ -1,23 +1,21 @@
 import { examData } from "../../data/exam-format.js";
 import { writingTemplates } from "../../data/writing-templates.js";
-import { irregularVerbs } from "../../data/irregular-verbs.js";
-import { vocabularyList } from "../../data/vocabulary.js";
-import { userState, saveStateToCloud, isReadOnlyMode } from "../store.js";
+import { bindPracticeForm, formatDuration, renderPracticeForm } from "./practice-log.js";
 
 let activeTimerInterval = null;
 
-function stopActiveTimer() {
+export function stopActiveTimer() {
   if (activeTimerInterval) {
     clearInterval(activeTimerInterval);
     activeTimerInterval = null;
   }
 }
 
-function formatSeconds(totalSec) {
-  const safe = Math.max(0, Number(totalSec) || 0);
-  const mins = String(Math.floor(safe / 60)).padStart(2, "0");
-  const secs = String(safe % 60).padStart(2, "0");
-  return `${mins}:${secs}`;
+const timers = new Map();
+
+export function resetTimers() {
+  stopActiveTimer();
+  timers.clear();
 }
 
 function getDefaultTimerConfig(sectionKey) {
@@ -75,7 +73,7 @@ function renderTimerCard(sectionKey) {
         <span class="pill">Simulacro</span>
       </div>
       <div style="font-size: 2.2rem; font-weight: 800; text-align: center; margin: 12px 0; letter-spacing: 1px;" id="section-timer-display">
-        ${formatSeconds(initialSeconds)}
+        ${formatDuration(initialSeconds)}
       </div>
       <div class="btn-group" style="justify-content: center; margin-bottom: 12px;">
         <button class="btn-primary" id="timer-toggle-btn">▶ Iniciar</button>
@@ -96,79 +94,56 @@ function bindTimerEvents(sectionKey) {
   stopActiveTimer();
 
   const cfg = getDefaultTimerConfig(sectionKey);
-  let baseSeconds = cfg.defaultMinutes * 60;
-  let remainingSeconds = baseSeconds;
-  let isRunning = false;
-
-  const displayEl = document.getElementById("section-timer-display");
-  const toggleBtn = document.getElementById("timer-toggle-btn");
-  const resetBtn = document.getElementById("timer-reset-btn");
+  const timer = timers.get(sectionKey) ?? { limit: cfg.defaultMinutes * 60, elapsed: 0, started: null };
+  timers.set(sectionKey, timer);
+  const display = document.getElementById("section-timer-display");
+  const toggle = document.getElementById("timer-toggle-btn");
+  const elapsedMs = () => timer.elapsed + (timer.started === null ? 0 : performance.now() - timer.started);
 
   function updateUI() {
-    if (displayEl) {
-      displayEl.textContent = remainingSeconds <= 0 ? "⏰ ¡TIEMPO!" : formatSeconds(remainingSeconds);
-    }
-    if (toggleBtn) {
-      toggleBtn.textContent = isRunning ? "⏸ Pausar" : "▶ Iniciar";
-    }
+    const elapsed = Math.floor(elapsedMs() / 1000);
+    const remaining = timer.limit - elapsed;
+    display.textContent = remaining < 0 ? `+${formatDuration(-remaining)}` : formatDuration(remaining);
+    toggle.textContent = timer.started === null ? "▶ Iniciar / reanudar" : "⏸ Pausar";
   }
 
   function pause() {
-    isRunning = false;
+    timer.elapsed = elapsedMs();
+    timer.started = null;
     stopActiveTimer();
     updateUI();
   }
 
   function start() {
-    if (isRunning) return;
-    if (remainingSeconds <= 0) {
-      remainingSeconds = baseSeconds;
-    }
-    isRunning = true;
+    timer.started = performance.now();
     updateUI();
-
-    activeTimerInterval = setInterval(() => {
-      remainingSeconds--;
-      if (remainingSeconds <= 0) {
-        remainingSeconds = 0;
-        pause();
-        return;
-      }
-      updateUI();
-    }, 1000);
+    activeTimerInterval = setInterval(updateUI, 250);
   }
 
-  function reset(newMinutes = null) {
+  function reset() {
     pause();
-    if (typeof newMinutes === "number" && newMinutes > 0) {
-      baseSeconds = newMinutes * 60;
-    }
-    remainingSeconds = baseSeconds;
+    timer.elapsed = 0;
     updateUI();
   }
 
-  if (toggleBtn) {
-    toggleBtn.addEventListener("click", () => {
-      if (isRunning) pause();
-      else start();
-    });
-  }
-
-  if (resetBtn) {
-    resetBtn.addEventListener("click", () => reset());
-  }
-
-  document.querySelectorAll("[data-preset-min]").forEach(btn => {
-    btn.addEventListener("click", (e) => {
-      const mins = Number(e.currentTarget.dataset.presetMin);
-      if (mins > 0) {
-        reset(mins);
-        start();
-      }
+  toggle.addEventListener("click", () => {
+    if (timer.started === null) start();
+    else pause();
+  });
+  document.getElementById("timer-reset-btn").addEventListener("click", reset);
+  document.querySelectorAll("[data-preset-min]").forEach(button => {
+    button.addEventListener("click", () => {
+      timer.limit = Number(button.dataset.presetMin) * 60;
+      reset();
+      start();
     });
   });
-
+  if (timer.started !== null) activeTimerInterval = setInterval(updateUI, 250);
   updateUI();
+  return () => {
+    pause();
+    return Math.floor(timer.elapsed / 1000);
+  };
 }
 
 function getShortWritingName(tpl) {
@@ -224,6 +199,7 @@ export function renderExamTab(tabName, container) {
       <p><strong>⏱️ Duración:</strong> ${info.time || ""} · <strong>📋 Formato:</strong> ${info.summary || ""}</p>
     </div>
     ${renderTimerCard(tabName)}
+    ${renderPracticeForm(tabName)}
     ${(info.parts || []).map(p => `
       <div class="card">
         <div class="card-header">
@@ -236,39 +212,20 @@ export function renderExamTab(tabName, container) {
     `).join("")}
   `;
 
-  bindTimerEvents(tabName);
+  bindPracticeForm(tabName, container, bindTimerEvents(tabName));
 }
 
 function renderWritingSection(container) {
   stopActiveTimer();
 
-  const counts = userState.writingsCount || { essay: 0, review: 0, report: 0, email: 0, article: 0 };
-  const readOnly = isReadOnlyMode();
-  const templates = Array.isArray(writingTemplates) ? writingTemplates : [];
-
+  const templates = writingTemplates;
   container.innerHTML = `
     ${renderTimerCard("writing")}
-
-    <div class="card">
-      <div class="card-header">
-        <h3>✍️ Contador de Writings Realizados</h3>
-        <span class="pill">20% del examen · 1h 20m</span>
-      </div>
-      ${readOnly ? `<p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:10px;">🔒 Modo solo lectura: puedes consultar los contadores y plantillas sin modificar el progreso.</p>` : ""}
-      <div class="grid-2">
-        ${templates.map(tpl => `
-          <div class="counter-box">
-            <span><strong>${getShortWritingName(tpl)}</strong></span>
-            <div class="counter-controls">
-              <button data-w-dec="${tpl.id}" ${readOnly ? "disabled style='opacity:0.4;cursor:not-allowed;'" : ""}>-</button>
-              <strong>${counts[tpl.id] || 0}</strong>
-              <button data-w-inc="${tpl.id}" ${readOnly ? "disabled style='opacity:0.4;cursor:not-allowed;'" : ""}>+</button>
-            </div>
-          </div>
-        `).join("")}
-      </div>
-    </div>
-
+    <section class="card">
+      <h3>Writings realizados</h3>
+      <div id="writing-counts" class="grid-2"></div>
+    </section>
+    ${renderPracticeForm("writing")}
     ${templates.map(tpl => {
       const steps = Array.isArray(tpl.structure) ? tpl.structure : [];
       const connectors = getTemplateConnectors(tpl);
@@ -290,102 +247,5 @@ function renderWritingSection(container) {
     }).join("")}
   `;
 
-  bindTimerEvents("writing");
-
-  document.querySelectorAll("[data-w-inc]").forEach(btn => {
-    btn.addEventListener("click", async (e) => {
-      if (readOnly) return;
-      const id = e.currentTarget.dataset.wInc;
-      if (!userState.writingsCount) userState.writingsCount = {};
-      userState.writingsCount[id] = (userState.writingsCount[id] || 0) + 1;
-      await saveStateToCloud();
-      renderWritingSection(container);
-    });
-  });
-
-  document.querySelectorAll("[data-w-dec]").forEach(btn => {
-    btn.addEventListener("click", async (e) => {
-      if (readOnly) return;
-      const id = e.currentTarget.dataset.wDec;
-      if (!userState.writingsCount) userState.writingsCount = {};
-      if ((userState.writingsCount[id] || 0) > 0) {
-        userState.writingsCount[id]--;
-        await saveStateToCloud();
-        renderWritingSection(container);
-      }
-    });
-  });
-}
-
-export function renderProfessorSummary(container) {
-  stopActiveTimer();
-
-  const vocabProgress = userState.vocabProgress || {};
-  const masteredVocab = Object.values(vocabProgress).filter(p => p.box >= 3).length;
-
-  const irrProgress = userState.irregularProgress || {};
-  const masteredVerbs = irregularVerbs.filter(v => irrProgress[v.id]?.status === "mastered");
-  const reviewVerbs = irregularVerbs.filter(v => irrProgress[v.id]?.status === "review");
-
-  const counts = userState.writingsCount || { essay: 0, review: 0, report: 0, email: 0, article: 0 };
-  const totalWritings = Object.values(counts).reduce((a, b) => a + (Number(b) || 0), 0);
-  const errors = Array.isArray(userState.errorLog) ? userState.errorLog : [];
-
-  container.innerHTML = `
-    <div class="card">
-      <div class="card-header">
-        <h3>👩‍🏫 Resumen de Seguimiento — B2 First</h3>
-        <span class="pill">Solo lectura</span>
-      </div>
-      <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:14px;">
-        Vista resumida del avance de la alumna en tiempo real. No se permite modificar ni borrar datos.
-      </p>
-
-      <div class="grid-2" style="gap:10px;">
-        <div class="counter-box">
-          <span><strong>Vocabulario dominado</strong></span>
-          <strong>${masteredVocab} / ${vocabularyList.length}</strong>
-        </div>
-        <div class="counter-box">
-          <span><strong>Writings realizados</strong></span>
-          <strong>${totalWritings}</strong>
-        </div>
-        <div class="counter-box">
-          <span><strong>Irregular verbs dominados</strong></span>
-          <strong>${masteredVerbs.length} / ${irregularVerbs.length}</strong>
-        </div>
-        <div class="counter-box">
-          <span><strong>Irregular verbs a repasar</strong></span>
-          <strong>${reviewVerbs.length}</strong>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h4>✍️ Desglose de Writings</h4>
-      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
-        ${writingTemplates.map(tpl => `
-          <span class="pill">${getShortWritingName(tpl)}: ${counts[tpl.id] || 0}</span>
-        `).join("")}
-      </div>
-    </div>
-
-    <div class="card">
-      <h4>⚠️ Verbos Irregulares Marcados para Repasar (${reviewVerbs.length})</h4>
-      ${reviewVerbs.length === 0
-        ? `<p style="font-size:0.9rem; color:var(--text-muted); margin-top:8px;">Sin verbos pendientes de repaso ahora mismo.</p>`
-        : `<p style="font-size:0.9rem; margin-top:8px;">${reviewVerbs.map(v => `<strong>${v.infinitive}</strong> (${v.pastSimple} / ${v.pastParticiple})`).join(" · ")}</p>`
-      }
-    </div>
-
-    <div class="card">
-      <h4>🚨 Muro de Errores (${errors.length})</h4>
-      ${errors.length === 0
-        ? `<p style="font-size:0.9rem; color:var(--text-muted); margin-top:8px;">No hay errores registrados todavía.</p>`
-        : `<ul style="padding-left:1.2rem; margin-top:8px; font-size:0.9rem;">
-            ${errors.map(err => `<li style="margin-bottom:6px;">${err}</li>`).join("")}
-           </ul>`
-      }
-    </div>
-  `;
+  bindPracticeForm("writing", container, bindTimerEvents("writing"));
 }
