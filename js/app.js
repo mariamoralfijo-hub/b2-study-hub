@@ -176,4 +176,3 @@ initCloudSync(refresh => {
 
   if (session.ready && refresh) renderView(true);
 });
-```
