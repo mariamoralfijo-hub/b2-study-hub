@@ -161,7 +161,14 @@ button.btn-primary, button.btn-action {
 .error-entry { display: flex; gap: .5rem; margin-bottom: .75rem; }
 .error-entry input { min-width: 0; }
 .error-entry + ul li span { overflow-wrap: anywhere; min-width: 0; }
-#pin-modal .modal-content { max-height: 90dvh; overflow: auto; }
+body:has(#pin-modal:not(.hidden)) { overflow: hidden; }
+#pin-modal {
+  align-items: flex-start;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#pin-modal .modal-content { margin: auto; min-width: 0; }
 #pin-modal .modal-content input { margin: 0; }
 
 @media (max-width: 420px) {
@@ -185,21 +192,28 @@ button.btn-secondary:hover { background: var(--cambridge-light); }
 button:focus-visible, summary:focus-visible { outline: 2px solid var(--cambridge-teal); outline-offset: 3px; }
 
 .access-field { display: grid; gap: .3rem; }
-.password-field { position: relative; }
-#pin-modal .password-field input { padding-right: 3.25rem; }
+.password-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  min-width: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: white;
+}
+.password-field:focus-within { outline: 2px solid var(--cambridge-teal); }
+#pin-modal .password-field input { border: 0; outline: 0; }
 .password-toggle {
-  position: absolute;
-  inset: 0 0 0 auto;
   display: grid;
   place-items: center;
-  width: 44px;
+  width: 100%;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 0 7px 7px 0;
   color: var(--cambridge-navy);
   background: transparent;
   cursor: pointer;
 }
 .password-toggle:hover { background: var(--cambridge-light); }
-.password-toggle svg { width: 20px; height: 20px; }
+.password-toggle svg { display: block; }
 .password-toggle[aria-pressed="false"] .eye-slash { display: none; }
+```
