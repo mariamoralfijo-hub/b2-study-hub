@@ -183,3 +183,23 @@ button.btn-secondary {
 }
 button.btn-secondary:hover { background: var(--cambridge-light); }
 button:focus-visible, summary:focus-visible { outline: 2px solid var(--cambridge-teal); outline-offset: 3px; }
+
+.access-field { display: grid; gap: .3rem; }
+.password-field { position: relative; }
+#pin-modal .password-field input { padding-right: 3.25rem; }
+.password-toggle {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: var(--cambridge-navy);
+  background: transparent;
+  cursor: pointer;
+}
+.password-toggle:hover { background: var(--cambridge-light); }
+.password-toggle svg { width: 20px; height: 20px; }
+.password-toggle[aria-pressed="false"] .eye-slash { display: none; }
