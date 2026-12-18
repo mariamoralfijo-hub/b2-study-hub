@@ -37,11 +37,32 @@ export function isReadOnlyMode() {
   return !session.ready || session.role !== "student";
 }
 
-export async function connectWithKey(key) {
-  const match = /^([a-z0-9_-]{1,60})\.(alumno|profesor)\.([A-Za-z0-9_-]{24,128})$/.exec(key.trim());
-  if (!match) throw new Error("Introduce la clave completa que te facilitó la academia.");
+const studentIdentifier = /^[a-z0-9_-]{1,60}$/;
+const privateSecret = /^[A-Za-z0-9_-]{24,128}$/;
+
+export function needsStudentPassword(key) {
+  return studentIdentifier.test(key.trim());
+}
+
+export async function connectWithKey(key, password = "") {
+  const cleanKey = key.trim();
+  const complete = /^([a-z0-9_-]{1,60})\.(alumno|profesor)\.([A-Za-z0-9_-]{24,128})$/.exec(cleanKey);
+  let account;
+  let secret;
+  if (complete) {
+    const [, id, role, value] = complete;
+    account = `${id}.${role}`;
+    secret = value;
+  } else if (needsStudentPassword(cleanKey)) {
+    if (!privateSecret.test(password)) throw new Error("Introduce tu contraseña privada de alumna o alumno.");
+    account = `${cleanKey}.alumno`;
+    secret = password;
+  } else {
+    throw new Error("Introduce tu identificador de alumno o una clave de acceso completa.");
+  }
+
   try {
-    await signInWithEmailAndPassword(auth, `${match[1]}.${match[2]}@access.studyhub.invalid`, match[3]);
+    await signInWithEmailAndPassword(auth, `${account}@access.studyhub.invalid`, secret);
   } catch (error) {
     throw new Error(error.code === "auth/network-request-failed"
       ? "No se pudo conectar con Firebase. Inténtalo de nuevo."
@@ -146,3 +167,4 @@ export async function updateProgress(change) {
     return false;
   }
 }
+```
