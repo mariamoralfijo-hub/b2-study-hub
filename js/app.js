@@ -1,4 +1,4 @@
-import { connectWithKey, disconnect, initCloudSync, session } from "./store.js";
+import { connectWithKey, disconnect, initCloudSync, needsStudentPassword, session } from "./store.js";
 import { renderVocabSection } from "./modules/vocab-trainer.js";
 import { renderGrammarSection } from "./modules/grammar-view.js";
 import { renderExamTab, resetTimers, stopActiveTimer } from "./modules/exam-tracker.js";
@@ -16,6 +16,9 @@ const progressMessage = document.getElementById("progress-message");
 const login = document.getElementById("pin-modal");
 const loginForm = document.getElementById("login-form");
 const loginInput = document.getElementById("sync-key-input");
+const studentPassword = document.getElementById("student-password-input");
+const studentPasswordField = document.getElementById("student-password-field");
+const visibilityButtons = loginForm.querySelectorAll("[data-password-toggle]");
 
 const studentTabs = [
   ["cuaderno", "Cuaderno"], ["reading", "Reading & UoE"], ["writing", "Writing"],
@@ -88,19 +91,54 @@ nav.addEventListener("click", event => {
   renderView();
 });
 
+function setPasswordVisible(button, visible) {
+  const field = document.getElementById(button.dataset.passwordToggle);
+  field.type = visible ? "text" : "password";
+  button.setAttribute("aria-pressed", String(visible));
+}
+
+visibilityButtons.forEach(button => {
+  button.addEventListener("click", () => {
+    setPasswordVisible(button, button.getAttribute("aria-pressed") !== "true");
+  });
+});
+
+function updatePasswordField() {
+  const needsPassword = needsStudentPassword(loginInput.value);
+  studentPasswordField.hidden = !needsPassword;
+  studentPassword.required = needsPassword;
+  studentPassword.disabled = !needsPassword;
+  if (!needsPassword) {
+    studentPassword.value = "";
+    setPasswordVisible(studentPasswordField.querySelector("[data-password-toggle]"), false);
+  }
+  return needsPassword;
+}
+
+loginInput.addEventListener("input", updatePasswordField);
+
 loginForm.addEventListener("submit", async event => {
   event.preventDefault();
   const feedback = document.getElementById("login-feedback");
   const button = document.getElementById("save-sync-key");
-  button.disabled = true;
+  const needsPassword = updatePasswordField();
   feedback.textContent = "";
+  if (needsPassword && !studentPassword.reportValidity()) return;
+
+  button.disabled = true;
+  loginInput.readOnly = true;
+  studentPassword.readOnly = true;
   try {
-    await connectWithKey(loginInput.value);
+    await connectWithKey(loginInput.value, studentPassword.value);
     loginForm.reset();
+    updatePasswordField();
+    visibilityButtons.forEach(toggle => setPasswordVisible(toggle, false));
   } catch (error) {
     feedback.textContent = error.message;
   } finally {
     button.disabled = false;
+    loginInput.readOnly = false;
+    studentPassword.readOnly = false;
   }
 });
 
@@ -138,3 +176,4 @@ initCloudSync(refresh => {
 
   if (session.ready && refresh) renderView(true);
 });
+```
