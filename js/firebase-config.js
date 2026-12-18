@@ -1,4 +1,4 @@
-const firebaseConfig = {
+export const firebaseConfig = {
   apiKey: "AIzaSyCGvrT68Gk2ueeP-qZnc9zTXk7lrjzd8JE",
   authDomain: "b2-study-hub.firebaseapp.com",
   projectId: "b2-study-hub",
