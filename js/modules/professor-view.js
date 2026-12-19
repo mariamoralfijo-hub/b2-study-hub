@@ -1,6 +1,5 @@
 import { grammarTopics } from "../../data/grammar.js";
 import { irregularVerbs } from "../../data/irregular-verbs.js";
-import { vocabularyList } from "../../data/vocabulary.js";
 import { userState } from "../store.js";
 import {
   attemptHistory, attemptList, escapeHtml, formatPercent, progressStats,
@@ -61,7 +60,7 @@ function summary(history, stats) {
     </section>
     <section class="card">
       <h3>Progreso registrado</h3>
-      <p><strong>${stats.mastered.length} / ${vocabularyList.length}</strong> palabras dominadas</p>
+      <p><strong>${stats.mastered.length} / ${stats.vocabularyTotal}</strong> palabras dominadas</p>
       <p><strong>${stats.totalWritings}</strong> writings realizados</p>
       <p><strong>${history.length}</strong> intentos en el historial</p>
     </section>
@@ -88,10 +87,10 @@ function writing(history, { counts }) {
   }).join("")}`;
 }
 
-function notebook({ mastered }) {
+function notebook({ mastered, vocabularyTotal }) {
   const verbs = Object.values(userState.irregularProgress);
   return `<section class="card">
-    <div class="card-header"><h3>Vocabulario B2 dominado</h3><span class="pill">${mastered.length} / ${vocabularyList.length}</span></div>
+    <div class="card-header"><h3>Vocabulario B2 dominado</h3><span class="pill">${mastered.length} / ${vocabularyTotal}</span></div>
     ${mastered.length ? `<ul class="diagnostic-list">${mastered.map(word =>
       `<li><strong>${escapeHtml(word.term ?? word.word)}</strong> · ${escapeHtml(word.meaning)}</li>`).join("")}</ul>`
       : "<p>Todavía no hay vocabulario marcado como dominado.</p>"}
