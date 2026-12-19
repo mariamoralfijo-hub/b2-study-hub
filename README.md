@@ -47,6 +47,14 @@ En Writing puedes guardar un PDF privado de hasta 5 MiB por tipo de texto. Fires
 
 El campo **Enlace del ejercicio** admite direcciones web HTTP y HTTPS. Si el mismo enlace aparece en el historial, el formulario muestra cuántas veces lo usaste y la fecha del último intento. Puedes registrar un nuevo intento si quieres medir la mejora. El historial conserva el enlace original para abrirlo desde ambas vistas.
 
+## Diccionario y vocabulario personal
+
+En **Cuaderno → Vocabulary Trainer**, el botón **＋ Añadir palabra** abre un formulario para guardar un término o una expresión, su significado en español, el tipo, el tema y un ejemplo opcional. Al guardar, la ficha aparece en el diccionario y en el repaso. El profesor puede consultar el progreso asociado.
+
+Las reglas de Firestore permiten a la alumna crear sus fichas en `b2_students/{studentId}/personal_vocabulary/{wordId}` y al profesor asignado leerlas. Publica el archivo de reglas actualizado para activar la función. Cada ficha admite un solo término o expresión. Las fichas antiguas agrupadas conservan su ID y su progreso en el primer término. Las demás tienen IDs nuevos.
+
+El diccionario incorpora vocabulario temático y phrasal verbs de preparación First, junto con un bloque de refuerzo B1. Las traducciones y los ejemplos se han preparado para Study Hub. Los 124 verbos irregulares se mantienen en su entrenador.
+
 ## Diagnóstico
 
 El resumen calcula la media de los intentos puntuados de los últimos 30 días y sugiere un foco a partir del Essay, de los excesos de tiempo o del área con menor media. Las fichas comparan el tiempo con el del bloque completo o con una referencia orientativa de 40 minutos por texto de Writing. Consulta el [formato del examen](https://www.cambridgeenglish.org/exams-and-tests/qualifications/first/format/?level=independent).
