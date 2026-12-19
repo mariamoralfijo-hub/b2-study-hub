@@ -1,7 +1,7 @@
 import { examData } from "../../data/exam-format.js";
 import { writingTemplates } from "../../data/writing-templates.js";
 import { vocabularyList } from "../../data/vocabulary.js";
-import { userState, updateProgress } from "../store.js";
+import { personalVocabulary, userState, updateProgress } from "../store.js";
 
 export const sectionNames = {
   reading: "Reading & Use of English",
@@ -40,7 +40,8 @@ export function writingTypes(attempt) {
 }
 
 export function progressStats() {
-  const mastered = vocabularyList.filter(word => userState.vocabProgress[word.id]?.box >= 3);
+  const vocabulary = [...vocabularyList, ...personalVocabulary];
+  const mastered = vocabulary.filter(word => userState.vocabProgress[word.id]?.box >= 3);
   const counts = Object.fromEntries(Object.keys(writingNames).map(type => [
     type, Math.max(0, Number(userState.writingsCount[type]) || 0)
   ]));
@@ -49,7 +50,7 @@ export function progressStats() {
       if (Object.hasOwn(counts, type)) counts[type]++;
     }
   }
-  return { mastered, counts, totalWritings: Object.values(counts).reduce((sum, count) => sum + count, 0) };
+  return { mastered, vocabularyTotal: vocabulary.length, counts, totalWritings: Object.values(counts).reduce((sum, count) => sum + count, 0) };
 }
 
 export function attemptHistory() {
