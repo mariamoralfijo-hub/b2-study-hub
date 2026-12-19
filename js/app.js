@@ -5,7 +5,6 @@ import { renderExamTab, resetTimers, stopActiveTimer } from "./modules/exam-trac
 import { progressStats, refreshPracticeHistory } from "./modules/practice-log.js";
 import { renderProfessorTab } from "./modules/professor-view.js";
 import { renderIrregularSection } from "./modules/irregular-trainer.js";
-import { vocabularyList } from "../data/vocabulary.js";
 
 const content = document.getElementById("app-content");
 const nav = document.getElementById("main-nav");
@@ -30,9 +29,9 @@ let activeSubTab = "vocab";
 let renderedRole;
 let renderedStudent;
 
-function updateGlobalStats({ mastered, totalWritings }) {
+function updateGlobalStats({ mastered, vocabularyTotal, totalWritings }) {
   document.getElementById("global-stats").textContent = `${mastered.length} palabras dominadas · ${totalWritings} writings`;
-  const vocabRatio = vocabularyList.length ? mastered.length / vocabularyList.length * 50 : 0;
+  const vocabRatio = vocabularyTotal ? mastered.length / vocabularyTotal * 50 : 0;
   const writingRatio = Math.min(totalWritings / 20, 1) * 50;
   document.getElementById("global-progress").style.width = `${vocabRatio + writingRatio}%`;
 }
@@ -45,6 +44,11 @@ function renderView(refresh = false) {
     return;
   }
   if (activeTab === "cuaderno") {
+    const existingBody = content.querySelector("#cuaderno-body");
+    if (refresh && activeSubTab === "vocab" && existingBody?.querySelector("#vocab-add-form")) {
+      renderVocabSection(existingBody);
+      return;
+    }
     const draft = refresh ? content.querySelector("#new-error-input")?.value : undefined;
     content.innerHTML = `
       <div class="sub-nav">
