@@ -216,3 +216,14 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--cambridge
 .password-toggle:hover { background: var(--cambridge-light); }
 .password-toggle svg { display: block; }
 .password-toggle[aria-pressed="false"] .eye-slash { display: none; }
+
+.vocab-add summary {
+  min-height: 44px;
+  padding: .6rem 0;
+  color: var(--cambridge-navy);
+  font-weight: 700;
+  cursor: pointer;
+}
+.vocab-add[open] summary { border-bottom: 1px solid var(--border-color); }
+.vocab-filters { margin: .75rem 0; }
+#vocab-access-message:empty { display: none; }
