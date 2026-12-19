@@ -1,7 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { collection, getFirestore, doc, onSnapshot, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
+import { vocabularyKey, vocabularyList } from "../data/vocabulary.js";
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
@@ -19,14 +20,24 @@ function normalizeState(data = {}) {
 }
 
 export let userState = normalizeState();
+export let personalVocabulary = [];
+export let personalVocabularyStatus = "loading";
 export let session = { signedIn: false, ready: false, role: null, studentId: null, status: "Conectando…" };
 
 let notify;
 let stopAccess;
 let stopStudent;
+let stopVocabulary;
 let studentRef;
 let accessConfirmed = false;
 let generation = 0;
+
+function clearVocabulary() {
+  stopVocabulary?.();
+  stopVocabulary = undefined;
+  personalVocabulary = [];
+  personalVocabularyStatus = "loading";
+}
 
 function publish(changes, refresh = false) {
   session = { ...session, ...changes };
@@ -104,6 +115,7 @@ export function initCloudSync(callback) {
     const current = ++generation;
     stopAccess?.();
     stopStudent?.();
+    clearVocabulary();
     stopStudent = undefined;
     studentRef = undefined;
     accessConfirmed = false;
@@ -130,6 +142,7 @@ export function initCloudSync(callback) {
           !["student", "teacher"].includes(access.role)) {
         accessConfirmed = false;
         stopStudent?.();
+        clearVocabulary();
         stopStudent = undefined;
         studentRef = undefined;
         userState = normalizeState();
@@ -140,6 +153,7 @@ export function initCloudSync(callback) {
       const sameAccess = studentRef?.id === access.studentId && session.role === access.role;
       if (accessConfirmed && sameAccess && stopStudent) return;
       stopStudent?.();
+      clearVocabulary();
       accessConfirmed = true;
       const ref = doc(db, "b2_students", access.studentId);
       studentRef = ref;
@@ -158,10 +172,24 @@ export function initCloudSync(callback) {
           publish({ ready: false, status: "No se pudo consultar el progreso" });
         }
       });
+      stopVocabulary = onSnapshot(collection(ref, "personal_vocabulary"), { includeMetadataChanges: true }, words => {
+        if (current !== generation || studentRef !== ref ||
+            words.metadata.fromCache || words.metadata.hasPendingWrites) return;
+        personalVocabulary = words.docs.map(item => ({ ...item.data(), id: item.id }))
+          .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
+        personalVocabularyStatus = "ready";
+        if (session.ready) notify(true);
+      }, () => {
+        if (current !== generation || studentRef !== ref) return;
+        personalVocabulary = [];
+        personalVocabularyStatus = "error";
+        if (session.ready) notify(true);
+      });
     }, () => {
       if (current !== generation) return;
       accessConfirmed = false;
       stopStudent?.();
+      clearVocabulary();
       studentRef = undefined;
       publish({ ready: false, role: null, studentId: null, status: "No se pudo comprobar el acceso" });
     });
@@ -190,4 +218,42 @@ export async function updateProgress(change) {
     }
     return false;
   }
+}
+
+export async function addPersonalWord(fields) {
+  const ref = studentRef;
+  if (isReadOnlyMode() || !ref) throw new Error("Conecta como alumna para añadir vocabulario.");
+  const term = fields.term.trim();
+  const meaning = fields.meaning.trim();
+  const type = fields.type.trim();
+  const topic = fields.topic.trim();
+  const example = fields.example.trim();
+  if (!term || term.length > 100 || !meaning || meaning.length > 240 ||
+      !type || type.length > 60 || !topic || topic.length > 80 || example.length > 300) {
+    throw new Error("Revisa la palabra, el significado y el tema.");
+  }
+
+  if (term.includes("/") || /\s+vs\.?\s+/i.test(term)) {
+    throw new Error("Escribe una sola palabra o expresión por ficha.");
+  }
+
+  const key = vocabularyKey(term);
+  const typeKey = vocabularyKey(type);
+  if (vocabularyList.some(word => vocabularyKey(word.type) === typeKey &&
+      [word.term, word.term.replace(/\([^)]*\)/g, "")].some(form => vocabularyKey(form) === key))) {
+    throw new Error("Esa entrada ya está en el diccionario con el mismo tipo.");
+  }
+
+  const id = `personal-${encodeURIComponent(JSON.stringify([key, typeKey]))}`;
+  if (id.length > 1450) throw new Error("Escribe una palabra o una expresión más corta.");
+  const wordRef = doc(ref, "personal_vocabulary", id);
+  const current = generation;
+  await runTransaction(db, async transaction => {
+    const existing = await transaction.get(wordRef);
+    if (current !== generation || ref !== studentRef || isReadOnlyMode()) {
+      throw new Error("La sesión de estudio ha cambiado.");
+    }
+    if (existing.exists()) throw new Error("Ya guardaste esa entrada con el mismo tipo.");
+    transaction.set(wordRef, { term, meaning, type, topic, example, createdAt: serverTimestamp() });
+  });
 }
