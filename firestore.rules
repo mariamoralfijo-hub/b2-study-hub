@@ -33,6 +33,25 @@ service cloud.firestore {
       allow create: if canWrite(studentId) && validChanges(request.resource.data.keys());
       allow update: if canWrite(studentId) && validChanges(request.resource.data.diff(resource.data).affectedKeys());
 
+      // Custom words are individual documents. Only the assigned student can add them.
+      match /personal_vocabulary/{wordId} {
+        function validWord() {
+          let data = request.resource.data;
+          return wordId.matches('personal-.+') && wordId.size() <= 1450 &&
+            data.keys().hasOnly(['term', 'meaning', 'type', 'topic', 'example', 'createdAt']) &&
+            data.term is string && data.term.size() > 0 && data.term.size() <= 100 &&
+            !data.term.matches('(?s).*/.*') &&
+            data.meaning is string && data.meaning.size() > 0 && data.meaning.size() <= 240 &&
+            data.type is string && data.type.size() > 0 && data.type.size() <= 60 &&
+            data.topic is string && data.topic.size() > 0 && data.topic.size() <= 80 &&
+            data.example is string && data.example.size() <= 300 &&
+            data.createdAt == request.time;
+        }
+
+        allow get, list: if canRead(studentId);
+        allow create: if canWrite(studentId) && validWord();
+      }
+
       // Private writing resources. Each text type has one PDF manifest and up to eight byte chunks.
       match /writing_pdfs/{type} {
         function validType() {
