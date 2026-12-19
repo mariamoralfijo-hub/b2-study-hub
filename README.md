@@ -1,5 +1,3 @@
-## `README.md`
-
 # B2 First Study Hub
 
 Cuaderno móvil para preparar Cambridge B2 First. La aplicación es estática y usa los SDK web de Firebase Authentication y Cloud Firestore.
@@ -27,7 +25,7 @@ Para cada alumno elige un ID de 1 a 60 caracteres con minúsculas ASCII, dígito
 
 4. Entrega al alumno `ana_b2.alumno.SECRETO_DEL_ALUMNO` y al profesor `ana_b2.profesor.SECRETO_DEL_PROFESOR`, sustituyendo cada marcador por su valor. Distribúyelos por separado. Firebase Authentication gestiona la sesión y Firestore decide el acceso a partir del UID y su documento en `b2_access`.
 
-El alumno también puede escribir solo su identificador, por ejemplo `maria_b2_cambridge`. Al reconocerlo, la pantalla le pide la contraseña privada de su cuenta `maria_b2_cambridge.alumno@access.studyhub.invalid`. Para el profesor se usa la clave completa. El ojo permite mostrar u ocultar lo que se está escribiendo en ambos campos.
+El alumno también puede escribir solo su identificador, por ejemplo `maria_b2_cambridge`. Al reconocerlo, la pantalla le pide la contraseña privada de su cuenta. María también puede introducir directamente `maria_b2@studyhub.alumn`. El campo de contraseña admite la contraseña que ya se configuró en Firebase. Para la cuenta de profesor de María, escribe `maria_b2_profesor` o `maria_b2@studyhub.teacher` y luego su contraseña. Para otras cuentas de profesor, usa `ID_DEL_ALUMNO.profesor` y luego su contraseña. Las claves completas anteriores siguen siendo compatibles. El ojo permite mostrar u ocultar lo que se está escribiendo en ambos campos.
 
 Para retirar un acceso, elimina la asignación de ese UID en `b2_access` desde la consola. Para cambiar un secreto, actualiza la contraseña en Authentication con una cuenta administradora y revoca las sesiones anteriores si la clave se ha compartido por error.
 
@@ -39,11 +37,16 @@ Los dos usuarios autorizados apuntan al mismo documento histórico. Conserva su 
 
 - `b2_access/{uid}` vincula un usuario autenticado a un `studentId` y un rol. Las asignaciones se mantienen desde la consola.
 - `b2_students/{studentId}` conserva `vocabProgress`, `irregularProgress`, `writingsCount`, `examScores` y `errorLog` del esquema original. Firestore crea el documento al guardar el primer cambio si aún no existe.
-- `attempts` contiene hasta 500 fichas por alumno. Cada una guarda ID, fecha, sección y parte, puntuación original y porcentaje, origen y duración de la medición, sensación, aspecto de Writing y nota opcional. Para un Writing completo también se indica qué texto se hizo en la Part 2.
+- `attempts` contiene hasta 500 fichas por alumno. Cada una guarda ID, fecha, sección y parte, puntuación original y porcentaje, origen y duración de la medición, sensación, aspecto de Writing, nota y enlace opcionales. Para un Writing completo también se indica qué texto se hizo en la Part 2.
 
 Los dos roles escuchan el mismo progreso en tiempo real. Las reglas permiten al alumno guardar cambios en sus datos y al profesor leer exclusivamente ese documento. La app muestra el progreso cuando Firestore confirma la conexión y utiliza transacciones para aplicar los cambios sobre la versión más reciente.
+
+## Estructuras personales y enlaces
+
+En Writing puedes guardar un PDF privado de hasta 5 MiB por tipo de texto. Firestore guarda la ficha en `b2_students/{studentId}/writing_pdfs/{type}` y los bytes en hasta ocho documentos de su subcolección `chunks`. Publica las reglas actualizadas para activar la función. El acceso de profesor sigue mostrando el progreso y el historial de Writing.
+
+El campo **Enlace del ejercicio** admite direcciones web HTTP y HTTPS. Si el mismo enlace aparece en el historial, el formulario muestra cuántas veces lo usaste y la fecha del último intento. Puedes registrar un nuevo intento si quieres medir la mejora. El historial conserva el enlace original para abrirlo desde ambas vistas.
 
 ## Diagnóstico
 
 El resumen calcula la media de los intentos puntuados de los últimos 30 días y sugiere un foco a partir del Essay, de los excesos de tiempo o del área con menor media. Las fichas comparan el tiempo con el del bloque completo o con una referencia orientativa de 40 minutos por texto de Writing. Consulta el [formato del examen](https://www.cambridgeenglish.org/exams-and-tests/qualifications/first/format/?level=independent).
-```
