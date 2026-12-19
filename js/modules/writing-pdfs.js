@@ -14,9 +14,11 @@ export function renderWritingPdf() {
       <label>Estructura en PDF <input type="file" name="writingFile" accept=".pdf,application/pdf" required></label>
       <div class="attempt-actions">
         <button class="btn-primary" type="submit">Guardar PDF</button>
+        <button class="btn-secondary" type="button" data-preview hidden>Ver PDF</button>
         <button class="btn-secondary" type="button" data-download hidden>Descargar PDF</button>
         <button class="btn-secondary" type="button" data-remove hidden>Quitar PDF</button>
       </div>
+      <a data-preview-link target="_blank" rel="noopener noreferrer" hidden>Abrir PDF en otra pestaña</a>
       <p class="form-feedback" data-feedback role="status"></p>
     </form>
   </section>`;
@@ -27,6 +29,8 @@ export function bindWritingPdf(container) {
   const type = form.elements.writingType;
   const input = form.elements.writingFile;
   const submit = form.querySelector('[type="submit"]');
+  const preview = form.querySelector("[data-preview]");
+  const previewLink = form.querySelector("[data-preview-link]");
   const download = form.querySelector("[data-download]");
   const remove = form.querySelector("[data-remove]");
   const info = form.querySelector("[data-file-info]");
@@ -35,11 +39,21 @@ export function bindWritingPdf(container) {
   let request = 0;
   let busy = false;
   let fileLoaded = false;
+  let fallbackUrl;
+
+  function clearPreviewLink() {
+    if (fallbackUrl) URL.revokeObjectURL(fallbackUrl);
+    fallbackUrl = undefined;
+    previewLink.removeAttribute("href");
+    previewLink.hidden = true;
+  }
 
   async function loadFile() {
     const current = ++request;
     currentFile = null;
     fileLoaded = false;
+    clearPreviewLink();
+    preview.hidden = true;
     download.hidden = true;
     remove.hidden = true;
     submit.disabled = true;
@@ -51,6 +65,7 @@ export function bindWritingPdf(container) {
       fileLoaded = true;
       info.textContent = file?.name ?? "Aún no tienes un PDF para este tipo de texto.";
       submit.textContent = file ? "Reemplazar PDF" : "Guardar PDF";
+      preview.hidden = !file;
       download.hidden = !file;
       remove.hidden = !file;
       submit.disabled = busy;
@@ -65,12 +80,12 @@ export function bindWritingPdf(container) {
   async function perform(action, message, refresh = false) {
     if (busy) return;
     busy = true;
-    [type, input, submit, download, remove].forEach(field => { field.disabled = true; });
+    [type, input, submit, preview, download, remove].forEach(field => { field.disabled = true; });
     feedback.textContent = "Procesando…";
     try {
-      await action();
+      const actionMessage = await action();
       if (!form.isConnected) return;
-      feedback.textContent = message;
+      feedback.textContent = actionMessage ?? message;
       if (refresh) {
         input.value = "";
         await loadFile();
@@ -79,7 +94,7 @@ export function bindWritingPdf(container) {
       feedback.textContent = error.code ? "No se pudo completar la operación en Firebase." : error.message;
     } finally {
       busy = false;
-      [type, input, download, remove].forEach(field => { field.disabled = false; });
+      [type, input, preview, download, remove].forEach(field => { field.disabled = false; });
       submit.disabled = !fileLoaded;
     }
   }
@@ -94,6 +109,51 @@ export function bindWritingPdf(container) {
     if (currentFile && !confirm("¿Reemplazar el PDF guardado para este tipo de Writing?")) return;
     perform(() => saveWritingPdf(type.value, input.files[0]), "PDF guardado.", true);
   });
+  preview.addEventListener("click", () => perform(async () => {
+    clearPreviewLink();
+    // Open during the click so the browser allows the new tab while Firebase loads the file.
+    const tab = window.open("about:blank", "_blank");
+    if (tab) {
+      tab.opener = null;
+      tab.document.title = "Study Hub · PDF";
+      tab.document.body.textContent = "Abriendo tu PDF…";
+    }
+
+    try {
+      const { blob } = await downloadWritingPdf(type.value);
+      if (!form.isConnected) {
+        tab?.close();
+        return;
+      }
+      if (tab?.closed) return "Cerraste la pestaña del PDF.";
+      const url = URL.createObjectURL(blob);
+      if (!tab) {
+        fallbackUrl = url;
+        previewLink.href = url;
+        previewLink.hidden = false;
+        previewLink.focus();
+        window.setTimeout(() => {
+          if (fallbackUrl === url) clearPreviewLink();
+        }, 120000);
+        return "Pulsa «Abrir PDF en otra pestaña».";
+      }
+
+      try {
+        tab.location.replace(url);
+      } catch (error) {
+        URL.revokeObjectURL(url);
+        throw error;
+      }
+      const checkTab = window.setInterval(() => {
+        if (!tab.closed) return;
+        window.clearInterval(checkTab);
+        URL.revokeObjectURL(url);
+      }, 10000);
+    } catch (error) {
+      tab?.close();
+      throw error;
+    }
+  }, "PDF abierto."));
   download.addEventListener("click", () => perform(async () => {
     const { name, blob } = await downloadWritingPdf(type.value);
     if (!form.isConnected) return;
